@@ -102,6 +102,15 @@ Execução de referência do TCC, para comparar com a sua (74 cenários × 30 ro
 
 O tempo de detecção da Q1 depende da máquina; na execução de referência a média foi 485,7 ms (desvio 289,9 ms, janela de varredura de 1 s).
 
+### Dados brutos da execução de referência
+
+A pasta `dados-brutos/` traz os dados das duas execuções usadas no TCC, para comparar ocorrência por ocorrência:
+
+- `dados-brutos/q1/`: Q1 (570 ocorrências).
+- `dados-brutos/q2q3/`: Q2 e Q3 (1.650 ocorrências).
+
+Em cada uma, `rodadas.csv` tem uma linha por ocorrência (cenário, rodada, semente, código de resposta e resultado), `metricas.json` tem as métricas calculadas e `manifesto.json` registra as versões, as imagens Docker e os parâmetros da execução.
+
 ## Estrutura
 
 - `chaincode/poc/`: smart contract em Go (eventos, catálogo, estoque, regras e permissões), executado como serviço (CCaaS).
@@ -113,6 +122,7 @@ O tempo de detecção da Q1 depende da máquina; na execução de referência a 
 - `experimento/legados/`: simuladores dos três sistemas legados (SQLite), injetor de alterações e reconciliador.
 - `experimento/q1/`: executor, protocolo e métricas da Q1.
 - `experimento/q2q3/`: executor, cenários, oráculos e métricas de Q2 e Q3.
+- `dados-brutos/`: dados da execução de referência do TCC (Q1 e Q2/Q3).
 
 ## Desligar sem perder dados
 

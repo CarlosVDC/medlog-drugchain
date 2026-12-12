@@ -1,0 +1,403 @@
+{
+  "execucao_id": "q1-20261124T030844Z",
+  "questao": "Q1",
+  "piloto": false,
+  "protocolo": {
+    "documento": "docs/experimento/03-desenho.md",
+    "sha256": "1c05c7f82cb25f57d8da8ac39b7afc1cf756e822eac867a1c733220f000bab4e"
+  },
+  "git": {
+    "revisao": "20be08b41a68d311a93993f19f7a18bcd4639762",
+    "ramo": "CarlosVDC/exp-q1",
+    "alteracoesLocais": 1
+  },
+  "inicio_utc": "2026-11-24T03:08:44.171Z",
+  "host": {
+    "plataforma": "darwin",
+    "release": "27.2.0",
+    "arquitetura": "arm64",
+    "cpu": "Apple M5",
+    "cpus": 10,
+    "memoriaBytes": 34359738368,
+    "macos": "27.2.1",
+    "modelo": "Mac17,2"
+  },
+  "docker": {
+    "motor": {
+      "cliente": "29.8.2",
+      "servidor": "29.8.2",
+      "contexto": "orbstack"
+    },
+    "vm": {
+      "sistema": "OrbStack",
+      "kernel": "7.2.12-orbstack-00394-gbecdd6130068",
+      "arquitetura": "aarch64",
+      "cpus": 10,
+      "memoriaBytes": 16818991104,
+      "nome": "orbstack"
+    },
+    "conteineres": [
+      {
+        "nome": "medlog-ca-ca-orderer",
+        "imagem": "hyperledger/fabric-ca:1.5.22",
+        "imagemId": "sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72",
+        "repoDigests": [
+          "hyperledger/fabric-ca@sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.060351214Z"
+      },
+      {
+        "nome": "medlog-ca-ca-org1",
+        "imagem": "hyperledger/fabric-ca:1.5.22",
+        "imagemId": "sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72",
+        "repoDigests": [
+          "hyperledger/fabric-ca@sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.084642432Z"
+      },
+      {
+        "nome": "medlog-ca-ca-org2",
+        "imagem": "hyperledger/fabric-ca:1.5.22",
+        "imagemId": "sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72",
+        "repoDigests": [
+          "hyperledger/fabric-ca@sha256:a70b6ba64a08b4d856802fe1fa66af9f2e03a26a63ceaff0de7c852ca7178b72"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.087998439Z"
+      },
+      {
+        "nome": "medlog-ca-chaincode1",
+        "imagem": "ghcr.io/hyperledger/fabric-baseos:2.5.16",
+        "imagemId": "sha256:109b4a15b28235db0dcf6ecaa7ffd41dbeeecee6551b231d8178dcf574a9157b",
+        "repoDigests": [
+          "ghcr.io/hyperledger/fabric-baseos@sha256:109b4a15b28235db0dcf6ecaa7ffd41dbeeecee6551b231d8178dcf574a9157b"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.06918165Z"
+      },
+      {
+        "nome": "medlog-ca-chaincode2",
+        "imagem": "ghcr.io/hyperledger/fabric-baseos:2.5.16",
+        "imagemId": "sha256:109b4a15b28235db0dcf6ecaa7ffd41dbeeecee6551b231d8178dcf574a9157b",
+        "repoDigests": [
+          "ghcr.io/hyperledger/fabric-baseos@sha256:109b4a15b28235db0dcf6ecaa7ffd41dbeeecee6551b231d8178dcf574a9157b"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.079962297Z"
+      },
+      {
+        "nome": "medlog-ca-couch1",
+        "imagem": "couchdb:3.4.2",
+        "imagemId": "sha256:2817ad50b5c5cf7461f5963670466197426605a790a19a6208068c509a2d8a59",
+        "repoDigests": [
+          "couchdb@sha256:2817ad50b5c5cf7461f5963670466197426605a790a19a6208068c509a2d8a59"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.075809914Z"
+      },
+      {
+        "nome": "medlog-ca-couch2",
+        "imagem": "couchdb:3.4.2",
+        "imagemId": "sha256:2817ad50b5c5cf7461f5963670466197426605a790a19a6208068c509a2d8a59",
+        "repoDigests": [
+          "couchdb@sha256:2817ad50b5c5cf7461f5963670466197426605a790a19a6208068c509a2d8a59"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.082598303Z"
+      },
+      {
+        "nome": "medlog-ca-orderer",
+        "imagem": "ghcr.io/hyperledger/fabric-orderer:2.5.16",
+        "imagemId": "sha256:1d918fc7e1e05b28a9a2f91a61f6435d058f156ef97b5005271de66fbf1370f1",
+        "repoDigests": [
+          "ghcr.io/hyperledger/fabric-orderer@sha256:1d918fc7e1e05b28a9a2f91a61f6435d058f156ef97b5005271de66fbf1370f1"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.052159572Z"
+      },
+      {
+        "nome": "medlog-ca-peer1",
+        "imagem": "hyperledger/fabric-peer:2.5.16",
+        "imagemId": "sha256:09ee75042de9983bfde31ca88a5bf033386351f10a990e4c48264ee50172dee0",
+        "repoDigests": [
+          "hyperledger/fabric-peer@sha256:09ee75042de9983bfde31ca88a5bf033386351f10a990e4c48264ee50172dee0"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.197545505Z"
+      },
+      {
+        "nome": "medlog-ca-peer2",
+        "imagem": "hyperledger/fabric-peer:2.5.16",
+        "imagemId": "sha256:09ee75042de9983bfde31ca88a5bf033386351f10a990e4c48264ee50172dee0",
+        "repoDigests": [
+          "hyperledger/fabric-peer@sha256:09ee75042de9983bfde31ca88a5bf033386351f10a990e4c48264ee50172dee0"
+        ],
+        "plataforma": "linux/arm64",
+        "iniciadoEm": "2026-11-24T01:09:02.211527618Z"
+      }
+    ]
+  },
+  "versoes": {
+    "pins": {
+      "FABRIC_VERSION": "2.5.16",
+      "FABRIC_CA_VERSION": "1.5.22",
+      "COUCHDB_VERSION": "3.4.2",
+      "GO_VERSION": "1.26.8",
+      "GO_CONTRACT_API_VERSION": "v2.2.0",
+      "GO_CHAINCODE_VERSION": "v2.0.0",
+      "GO_FABRIC_PROTOS_VERSION": "v0.3.4",
+      "NODE_VERSION": "22.23.2",
+      "NPM_VERSION": "11.5.1",
+      "EXPRESS_VERSION": "5.2.1",
+      "FABRIC_GATEWAY_VERSION": "1.12.1",
+      "CALIPER_VERSION": "0.7.1",
+      "CALIPER_BINDING": "fabric:fabric-gateway",
+      "FABRIC_SAMPLES_COMMIT": "8fa2cccb204529690a91a7358a4a1a48db9268be",
+      "DOCKER_PLATFORM": "linux/arm64",
+      "COMPOSE_PROJECT_NAME": "medlog-poc"
+    },
+    "node": "v22.23.2",
+    "sqliteSimuladores": "3.51.3",
+    "api": {
+      "nome": "medlog-api",
+      "versao": "0.1.0",
+      "dependencias": {
+        "@grpc/grpc-js": "1.14.3",
+        "@hyperledger/fabric-gateway": "1.12.1",
+        "express": "5.2.1",
+        "swagger-ui-dist": "5.33.1"
+      }
+    }
+  },
+  "api": {
+    "url": "http://127.0.0.1:3000",
+    "saude": "up"
+  },
+  "chaincode": {
+    "nome": "medlog",
+    "canal": "medlog",
+    "pacotes": {
+      "1": "medlog_poc_org1_1:7b874c55e8e9364c185c964e5b6c60dea52a7e7f59fa80e9c5d3cc60ff683449",
+      "2": "medlog_poc_org2_1:2e6640570dc7744f1665c102d9d06ee6292196571c118e71b8d3896c072af4e3"
+    },
+    "definicaoComprometida": {
+      "sequence": 1,
+      "version": "1.0",
+      "endorsement_plugin": "escc",
+      "validation_plugin": "vscc",
+      "approvals": {
+        "Org1MSP": true,
+        "Org2MSP": true
+      },
+      "sha256Definicao": "9fd479a28bfe3f03ebdd274996374face2c6b507d51472fe8ea94f587bfcaecc",
+      "colecoes": [
+        "financeAlmox",
+        "patientsNetwork",
+        "eventsNetwork"
+      ]
+    },
+    "binarioCcaas": {
+      "sha256": "dc6dad9e9803747834df1811fe6961caa0cac7c7f26a78300a8a7b11d27936c3"
+    }
+  },
+  "politica": {
+    "endosso": "OR('Org1MSP.peer','Org2MSP.peer')",
+    "fonte": "scripts/poc.py (--signature-policy)"
+  },
+  "colecoes": {
+    "arquivo": "network/poc/collections.json",
+    "sha256": "ab0c90d4801eb2d0dd9f053aef0f644c438feccf0caa573afe27ffe581bc7a1c"
+  },
+  "certificados": {
+    "sys-compras": {
+      "msp": "Org1MSP",
+      "sha256Der": "515d2fd3e18740473f4edfc7f999943d7b1e1ede2649af6271ad11af7e86dafe",
+      "sujeito": "C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=sys-compras",
+      "emissor": "CN=ca-org1",
+      "validoDe": "Nov 24 00:49:00 2026 GMT",
+      "validoAte": "Nov 24 00:55:00 2027 GMT",
+      "atributos": {
+        "hf.Affiliation": "",
+        "hf.EnrollmentID": "sys-compras",
+        "hf.Type": "client",
+        "medlog.active": "true",
+        "medlog.canApprove": "true",
+        "medlog.canAudit": "false",
+        "medlog.canDispense": "false",
+        "medlog.canFinanceRead": "true",
+        "medlog.canManageCatalog": "false",
+        "medlog.canPurchase": "true",
+        "medlog.canStock": "false",
+        "medlog.location": "ALMOX",
+        "medlog.participant": "true"
+      }
+    },
+    "sys-almox": {
+      "msp": "Org1MSP",
+      "sha256Der": "0d9030347fa28163e2b53742a89e549611fc7c6613bcedc340cf8a03e00ad41e",
+      "sujeito": "C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=sys-almox",
+      "emissor": "CN=ca-org1",
+      "validoDe": "Nov 24 00:49:00 2026 GMT",
+      "validoAte": "Nov 24 00:55:00 2027 GMT",
+      "atributos": {
+        "hf.Affiliation": "",
+        "hf.EnrollmentID": "sys-almox",
+        "hf.Type": "client",
+        "medlog.active": "true",
+        "medlog.canApprove": "false",
+        "medlog.canAudit": "false",
+        "medlog.canDispense": "false",
+        "medlog.canFinanceRead": "false",
+        "medlog.canManageCatalog": "false",
+        "medlog.canPurchase": "false",
+        "medlog.canStock": "true",
+        "medlog.location": "ALMOX",
+        "medlog.participant": "true"
+      }
+    },
+    "sys-dispensacao": {
+      "msp": "Org2MSP",
+      "sha256Der": "8bc0f488250812dcc680c6d43fd0875945ed007fda2a919c0d6b37e5a4638654",
+      "sujeito": "C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=sys-dispensacao",
+      "emissor": "CN=ca-org2",
+      "validoDe": "Nov 24 00:49:00 2026 GMT",
+      "validoAte": "Nov 24 00:55:00 2027 GMT",
+      "atributos": {
+        "hf.Affiliation": "",
+        "hf.EnrollmentID": "sys-dispensacao",
+        "hf.Type": "client",
+        "medlog.active": "true",
+        "medlog.canApprove": "false",
+        "medlog.canAudit": "false",
+        "medlog.canDispense": "true",
+        "medlog.canFinanceRead": "false",
+        "medlog.canManageCatalog": "false",
+        "medlog.canPurchase": "false",
+        "medlog.canStock": "false",
+        "medlog.location": "UBS-A",
+        "medlog.participant": "true"
+      }
+    },
+    "almox-admin": {
+      "msp": "Org1MSP",
+      "sha256Der": "257422886ea637c36529ce40ba32eacb8d40c0d0ae6dd4af56c9da73cfe74f16",
+      "sujeito": "C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=almox-admin",
+      "emissor": "CN=ca-org1",
+      "validoDe": "Nov 24 00:49:00 2026 GMT",
+      "validoAte": "Nov 24 00:54:00 2027 GMT",
+      "atributos": {
+        "hf.Affiliation": "",
+        "hf.EnrollmentID": "almox-admin",
+        "hf.Type": "client",
+        "medlog.active": "true",
+        "medlog.canApprove": "false",
+        "medlog.canAudit": "true",
+        "medlog.canDispense": "false",
+        "medlog.canFinanceRead": "false",
+        "medlog.canManageCatalog": "true",
+        "medlog.canPurchase": "false",
+        "medlog.canStock": "false",
+        "medlog.location": "ALMOX",
+        "medlog.participant": "true"
+      }
+    },
+    "ubs-a": {
+      "msp": "Org2MSP",
+      "sha256Der": "de1cb024e09f837946c6bf86677c4c2f451f9d8727b02cc2fc6e1dcb2972bbeb",
+      "sujeito": "C=US, ST=North Carolina, O=Hyperledger, OU=client, CN=ubs-a",
+      "emissor": "CN=ca-org2",
+      "validoDe": "Nov 24 00:49:00 2026 GMT",
+      "validoAte": "Nov 24 00:54:00 2027 GMT",
+      "atributos": {
+        "hf.Affiliation": "",
+        "hf.EnrollmentID": "ubs-a",
+        "hf.Type": "client",
+        "medlog.active": "true",
+        "medlog.canApprove": "false",
+        "medlog.canAudit": "false",
+        "medlog.canDispense": "true",
+        "medlog.canFinanceRead": "false",
+        "medlog.canManageCatalog": "false",
+        "medlog.canPurchase": "false",
+        "medlog.canStock": "true",
+        "medlog.location": "UBS-A",
+        "medlog.participant": "true"
+      }
+    }
+  },
+  "unidades": [
+    {
+      "unidade": "ALMOX",
+      "situacao": "existente"
+    },
+    {
+      "unidade": "UBS-A",
+      "situacao": "existente"
+    },
+    {
+      "unidade": "UBS-B",
+      "situacao": "existente"
+    }
+  ],
+  "parametros": {
+    "sementeBase": 20261005,
+    "rodadas": 30,
+    "primeiraRodada": 1,
+    "cenarios": [
+      "Q1-C01",
+      "Q1-C01-V",
+      "Q1-C02",
+      "Q1-C02-V",
+      "Q1-C03",
+      "Q1-C03-V",
+      "Q1-C04",
+      "Q1-C04-V",
+      "Q1-C05",
+      "Q1-C05-V",
+      "Q1-C06",
+      "Q1-C06-V",
+      "Q1-C07",
+      "Q1-C07-V",
+      "Q1-C08",
+      "Q1-C08-V",
+      "Q1-C09",
+      "Q1-C09-V",
+      "Q1-A01"
+    ],
+    "deltaMs": 1000,
+    "janelaMs": 10000,
+    "fase": "1 + D(\"fase\") mod 999 ms",
+    "validadeInicial": "2027-02-22",
+    "limiteRequisicoes": "100 por 60 s deslizantes por identidade",
+    "reservaJanela": 12,
+    "relogio": "process.hrtime.bigint() (monotônico, ns)",
+    "unidadeEnvio": "UBS-A",
+    "fornecedor": "SYNTHETIC-FORNECEDOR-Q1",
+    "cargaConcorrente": "Nenhuma: rede reservada exclusivamente à Q1 pelo coordenador durante a coleta (Q2/Q3 parado)."
+  },
+  "plano": {
+    "arquivo": "plano.json",
+    "ocorrencias": 570,
+    "sha256": "f552de052554ef42d2982f78a599621395590d1a33db93f3560db0d04470b477"
+  },
+  "fim_utc": "2026-11-24T05:54:58.524Z",
+  "validacao_saidas": {
+    "ok": true,
+    "linhasCsv": 570,
+    "linhasJsonl": 570,
+    "problemas": []
+  },
+  "contagem_estados": {
+    "conforme": 570,
+    "divergente": 0,
+    "inconclusivo": 0
+  },
+  "hashes_saidas": {
+    "plano.json": "f552de052554ef42d2982f78a599621395590d1a33db93f3560db0d04470b477",
+    "rodadas.csv": "fc6e26487c687765d7a30df3ca054be630c7423698f711385304bd65dc8afde2",
+    "evidencias.jsonl": "6f6891acae04b8be188ae7c7a2fcb4d4bf1d8ad34a6e1eadb39d522beda08ef6",
+    "alertas.jsonl": "dd142281b6b8ce87eacfba4441ba980b9751d6fc2f888a93c84339bda3e10bd5"
+  }
+}

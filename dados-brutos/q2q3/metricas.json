@@ -1,0 +1,1748 @@
+{
+  "fase": "principal",
+  "por_cenario": {
+    "Q2-C01": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C01-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C02": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C02-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C03": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C03-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C04": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C04-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C05": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C05-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C06": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C06-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C07": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C07-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C08": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C08-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C09": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C09-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C10": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q2-C10-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-A01": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C01-S1": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C01-S2": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C01-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C02-S1": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C02-S2": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C02-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C03-S1": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C03-S2": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C03-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C04-S1": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C04-S2": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C04-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C05-S1": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C05-S2": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C05-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C06-S1": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C06-S2": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C06-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C07-S1": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C07-S2": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C07-S3": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C08-S1": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C08-S2": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C08-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C09-S1": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C09-S2": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C09-S3": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C10-S1": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C10-S2": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C10-S3": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C11": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C11-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C12": {
+      "M1": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "bloqueadas": 30,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "aceitos": 0,
+        "falsos_bloqueios": 0,
+        "taxa_pct": "NA",
+        "taxa_falso_bloqueio_pct": "NA"
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3-C12-V": {
+      "M1": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0,
+        "bloqueadas": 0,
+        "taxa_pct": "NA"
+      },
+      "controles": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30,
+        "aceitos": 30,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    }
+  },
+  "por_questao": {
+    "Q2": {
+      "M1": {
+        "planejadas": 300,
+        "enviadas": 300,
+        "conclusivas": 300,
+        "inconclusivas": 0,
+        "conformes": 300,
+        "bloqueadas": 300,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 300,
+        "enviadas": 300,
+        "conclusivas": 300,
+        "inconclusivas": 0,
+        "conformes": 300,
+        "aceitos": 300,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 0,
+        "enviadas": 0,
+        "conclusivas": 0,
+        "inconclusivas": 0,
+        "conformes": 0
+      },
+      "decisao": "conforme"
+    },
+    "Q3": {
+      "M1": {
+        "planejadas": 630,
+        "enviadas": 630,
+        "conclusivas": 630,
+        "inconclusivas": 0,
+        "conformes": 630,
+        "bloqueadas": 630,
+        "taxa_pct": 100.0
+      },
+      "controles": {
+        "planejadas": 390,
+        "enviadas": 390,
+        "conclusivas": 390,
+        "inconclusivas": 0,
+        "conformes": 390,
+        "aceitos": 390,
+        "falsos_bloqueios": 0,
+        "taxa_pct": 100.0,
+        "taxa_falso_bloqueio_pct": 0.0
+      },
+      "verificacao": {
+        "planejadas": 30,
+        "enviadas": 30,
+        "conclusivas": 30,
+        "inconclusivas": 0,
+        "conformes": 30
+      },
+      "decisao": "conforme"
+    }
+  },
+  "geral": {
+    "M1": {
+      "planejadas": 930,
+      "enviadas": 930,
+      "conclusivas": 930,
+      "inconclusivas": 0,
+      "conformes": 930,
+      "bloqueadas": 930,
+      "taxa_pct": 100.0
+    },
+    "controles": {
+      "planejadas": 690,
+      "enviadas": 690,
+      "conclusivas": 690,
+      "inconclusivas": 0,
+      "conformes": 690,
+      "aceitos": 690,
+      "falsos_bloqueios": 0,
+      "taxa_pct": 100.0,
+      "taxa_falso_bloqueio_pct": 0.0
+    },
+    "verificacao": {
+      "planejadas": 30,
+      "enviadas": 30,
+      "conclusivas": 30,
+      "inconclusivas": 0,
+      "conformes": 30
+    },
+    "decisao": "conforme"
+  },
+  "divergencias": []
+}
