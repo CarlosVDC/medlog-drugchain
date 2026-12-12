@@ -71,3 +71,38 @@ arquivos_codigo() {
     api/src/canonical-json.ts "$(linha_de api/src/canonical-json.ts 'export function canonicalize(')" \
     experimento/legados/reconciliador.mjs "$(linha_de experimento/legados/reconciliador.mjs 'export async function compararUmaVez(')"
 }
+
+# Abre no Ego Lite as 4 abas do slide 20 já preenchidas, sem enviar nada (scripts/demo/abas-ego.mjs).
+# Repassa o andamento na tela e imprime no stdout: ok, parcial (abas abertas, algo por preencher)
+# ou falhou (Ego Lite fechado, sem a CLI ou sem resposta: quem chama abre as abas do jeito antigo).
+ESPACO_EGO="MedLog · demonstração"
+abrir_abas_ego() {
+  local saida="$RUNTIME/demo-abas-ego.log" pid vivo lidas=0 total linha resultado=falhou limite=$((SECONDS + 200))
+  if ! command -v ego-browser >/dev/null 2>&1; then aviso "Ego Lite: comando ego-browser não encontrado" >&2; echo falhou; return; fi
+  if ! pgrep -x "ego lite" >/dev/null 2>&1; then aviso "Ego Lite não está aberto" >&2; echo falhou; return; fi
+  : >"$saida"
+  sed "s|__UI_URL__|$UI_URL|" "$ROOT/scripts/demo/abas-ego.mjs" | ego-browser nodejs >"$saida" 2>&1 &
+  pid=$!
+  while :; do
+    # Confere se ainda roda antes de ler: assim, ao sair do laço, nenhuma linha ficou sem ler.
+    vivo=1; kill -0 "$pid" 2>/dev/null || vivo=0
+    total=$(wc -l <"$saida" | tr -d ' ')
+    while [ "$lidas" -lt "$total" ]; do
+      lidas=$((lidas + 1))
+      linha="$(sed -n "${lidas}p" "$saida")"
+      case "$linha" in
+        "ok "*) ok "${linha#ok }" >&2 ;;
+        "falha "*) aviso "${linha#falha }" >&2 ;;
+        "info "*) info "${linha#info }" >&2 ;;
+        "RESULTADO ok") resultado=ok ;;
+        "RESULTADO falha") resultado=parcial ;;
+      esac
+    done
+    [ "$vivo" = 1 ] || break
+    if [ "$SECONDS" -ge "$limite" ]; then kill "$pid" 2>/dev/null; aviso "Ego Lite não terminou em 200 s" >&2; break; fi
+    sleep 1
+  done
+  wait "$pid" 2>/dev/null || true
+  { printf -- '--- abas-ego.mjs (%s)\n' "$resultado"; cat "$saida"; } >>"$LOG_DEMO"
+  echo "$resultado"
+}

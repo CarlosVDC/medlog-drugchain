@@ -4,21 +4,27 @@
 #
 #   scripts/demo/preparar.sh             # sobe o que faltar, confere os dados e abre as janelas
 #   scripts/demo/preparar.sh --sem-abrir # o mesmo, sem abrir navegador, editor e capturas
+#   scripts/demo/preparar.sh --sem-ego   # abre as abas no navegador padrão, sem preencher
 #
 # O que faz: confere o Docker (liga o OrbStack se estiver desligado), sobe rede, API e interface
 # com `ambiente.sh up` (nunca reset), limpa a trava da API só se o processo dono dela já morreu,
 # aquece o contrato, garante o cenário de exemplo (seed idempotente) e confere os dados dos
-# 4 passos. No fim abre a interface, o editor com os 4 trechos de código e as capturas do plano B.
+# 4 passos. No fim abre as 4 abas no Ego Lite (espaço "MedLog · demonstração") já preenchidas,
+# sem enviar nada (abas-ego.mjs), o editor com os 4 trechos de código e as capturas do plano B.
+# Sem o Ego Lite, abre as abas no navegador padrão, para preencher à mão como antes.
 # Detalhes de cada etapa vão para $MEDLOG_RUNTIME_DIR/demo-preparar.log. Nunca imprime segredos.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
 ABRIR=1
-case "${1:-}" in
-  --sem-abrir) ABRIR=0 ;;
-  "") ;;
-  *) sed -n '2,13p' "$0"; exit 2 ;;
-esac
+EGO=1
+for arg in "$@"; do
+  case "$arg" in
+    --sem-abrir) ABRIR=0 ;;
+    --sem-ego) EGO=0 ;;
+    *) sed -n '2,15p' "$0"; exit 2 ;;
+  esac
+done
 
 # Trata a falha na preparação da demonstração.
 erro() {
@@ -119,13 +125,25 @@ ok "Perfil da interface: Financeiro do almoxarifado"
 # 6. Abrir janelas
 if [ "$ABRIR" = 1 ] && command -v open >/dev/null 2>&1; then
   passo "Abrindo janelas"
-  # Uma aba por passo, na ordem. O rastreio (passo 3) leva ~20 s e já fica carregado na aba 3.
-  for rota in "#eventos" "#registrar-evento?tipo=RECEBIMENTO&ref=compras-emp-2026-0007" \
-              "#rastrear?evento=almox-rec-2026-0101" "#verificar?evento=ubsa-disp-2026-0002"; do
-    open "$UI_URL/$rota"
-    sleep 1
-  done
-  ok "Navegador com 4 abas: 1 Eventos · 2 Registrar (empenho A já citado) · 3 Rastrear (carregando) · 4 Verificar"
+  # Uma aba por passo, na ordem. Com o Ego Lite, as 4 ficam preenchidas e o rastreio já carregado;
+  # se ele não estiver aberto ou a automação falhar, abre no navegador padrão (preencher à mão).
+  ego=falhou
+  if [ "$EGO" = 1 ]; then
+    info "Abrindo e preenchendo as 4 abas no Ego Lite (cerca de 1 minuto; nada é enviado)…"
+    ego="$(abrir_abas_ego)"
+  fi
+  case "$ego" in
+    ok) ok "Ego Lite, espaço \"$ESPACO_EGO\": 4 abas preenchidas, nada enviado (1 Eventos · 2 Registrar, pronto para enviar · 3 Rastrear, já rastreado · 4 Verificar)" ;;
+    parcial) aviso "Ego Lite, espaço \"$ESPACO_EGO\": as 4 abas abriram, mas o que está em amarelo acima ficou para preencher à mão" ;;
+    *)
+      [ "$EGO" = 1 ] && aviso "Não consegui usar o Ego Lite; abrindo as abas no navegador padrão, para preencher à mão"
+      for rota in "#eventos" "#registrar-evento?tipo=RECEBIMENTO&ref=compras-emp-2026-0007" \
+                  "#rastrear?evento=almox-rec-2026-0101" "#verificar?evento=ubsa-disp-2026-0002"; do
+        open "$UI_URL/$rota"
+        sleep 1
+      done
+      ok "Navegador com 4 abas: 1 Eventos · 2 Registrar (empenho A já citado) · 3 Rastrear (carregando) · 4 Verificar" ;;
+  esac
   alvos=()
   while IFS= read -r alvo; do alvos+=("$ROOT/$alvo"); done < <(arquivos_codigo)
   if command -v code >/dev/null 2>&1; then
