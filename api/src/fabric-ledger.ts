@@ -37,7 +37,9 @@ export class FabricLedger implements CatalogLedger, EventLedger {
         }
         const gateway = connect({ client, identity: { mspId: operator.mspId, credentials: identityPem },
           signer: signers.newPrivateKeySigner(privateKey), hash: hash.sha256,
-          evaluateOptions: () => ({ deadline: Date.now() + 5_000 }),
+          // Consultas (evaluate) só leem. O rastreio faz uma consulta rica por nó e, com o ledger
+          // do experimento (~35 mil documentos no CouchDB), leva cerca de 20 s: 5 s não bastavam.
+          evaluateOptions: () => ({ deadline: Date.now() + 30_000 }),
           endorseOptions: () => ({ deadline: Date.now() + 15_000 }),
           submitOptions: () => ({ deadline: Date.now() + 5_000 }),
           commitStatusOptions: () => ({ deadline: Date.now() + commitTimeoutMs }),

@@ -58,6 +58,26 @@ Se a API foi encerrada à força (máquina desligada, processo morto), ela deixa
 scripts/experimento/ambiente.sh up
 ```
 
+## Demonstração ao vivo
+
+Com o ambiente criado, quatro scripts em `scripts/demo/` cuidam da demonstração da interface. Nenhum deles apaga o ledger:
+
+```sh
+scripts/demo/preparar.sh   # sobe o que faltar (ambiente.sh up), limpa trava obsoleta da API, garante o cenário de exemplo e abre navegador e editor
+scripts/demo/conferir.sh   # só leitura, em segundos: rede, API, interface e dados dos 4 passos (--completo inclui o rastreio, ~20 s)
+scripts/demo/adulterar.sh  # Q1 no terminal: altera uma cópia do SQLite de um legado, o reconciliador alerta; desfaz e volta a conferir
+scripts/demo/encerrar.sh   # ambiente.sh down, preservando o ledger
+```
+
+Os 4 passos usam o cenário de exemplo, no perfil "Financeiro do almoxarifado":
+
+1. **Eventos**: a linha do tempo da requisição `compras-req-2026-0001` até a correção, com o autor tirado do certificado.
+2. **Registrar evento → Recebimento** citando o empenho `compras-emp-2026-0007` (em "Outro identificador"), com "Usar o medicamento do empenho marcado" e 1 unidade: a rede recusa com `BALANCE_EXCEEDED`, porque o empenho já foi todo recebido.
+3. **Rastrear** `almox-rec-2026-0101`: da compra até as duas dispensações (a consulta leva cerca de 20 s com o ledger do experimento).
+4. **Verificar integridade** de `ubsa-disp-2026-0002`: "Usar o payload registrado" confere; "Simular adulteração" não confere.
+
+O `adulterar.sh` é opcional e precisa de uma pasta com os SQLite de legados já publicados no ledger (`MEDLOG_DEMO_LEGADOS`, padrão `~/medlog-runtime/demo-slide19`). Ele trabalha sempre numa cópia temporária.
+
 ## Rodar os testes
 
 ```sh
@@ -119,6 +139,7 @@ Em cada uma, `rodadas.csv` tem uma linha por ocorrência (cenário, rodada, seme
 - `network/`: versões fixadas, coleção privada (`collections.json`) e hashes dos downloads das ferramentas.
 - `scripts/`: bootstrap das ferramentas, criação e operação da rede e das CAs, testes (`check.py`) e cenário de exemplo.
 - `scripts/experimento/`: `ambiente.sh` (sobe, para e mostra o estado do ambiente) e emissão das identidades dos sistemas.
+- `scripts/demo/`: preparar, conferir e encerrar a demonstração ao vivo, e a Q1 no terminal (`adulterar.sh`).
 - `experimento/legados/`: simuladores dos três sistemas legados (SQLite), injetor de alterações e reconciliador.
 - `experimento/q1/`: executor, protocolo e métricas da Q1.
 - `experimento/q2q3/`: executor, cenários, oráculos e métricas de Q2 e Q3.

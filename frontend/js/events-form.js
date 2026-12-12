@@ -1,7 +1,7 @@
 // Tela "Registrar evento": simula o sistema municipal de origem enviando um fato ao MedLog.
 // Formulário guiado do núcleo + payload livre + prévia do JSON e dos hashes + comprovante.
 import { state, opaqueId, saveOperation } from './state.js';
-import { recordEvent, listEvents, getEvent } from './api.js';
+import { recordEvent, listEvents, getEvent, request } from './api.js';
 import { escape as e, dateTime, notify } from './components.js';
 import { icon } from './icons.js';
 import {
@@ -368,7 +368,12 @@ async function fillFromReference(button) {
     if (lastTipo === 'RECEBIMENTO') {
       const items = nucleos[0].itens ?? eventItems(records[0]);
       const select = screen.querySelector('[name="medicamentoId"]');
-      if (items[0]?.medicamentoId && select) { select.value = items[0].medicamentoId; }
+      const id = items[0]?.medicamentoId;
+      // O catálogo carregado na tela tem limite de páginas; se o medicamento do empenho ficou de fora, busca-o pelo ID.
+      if (id && select && !state.medications.some(m => m.id === id) && /^[a-f0-9]{32}$/.test(id)) {
+        try { const med = await request('/medications/' + id); if (med?.id === id) { state.medications.push(med); refreshSelects(screen); } } catch { /* segue sem o nome */ }
+      }
+      if (id && select) { select.value = id; }
       notify(items.length > 1 ? 'O empenho tem vários medicamentos; o primeiro foi escolhido.' : 'Medicamento preenchido a partir do empenho.');
     } else {
       const list = screen.querySelector('#nucleo-slot .item-list'); const kind = list.dataset.kind;
