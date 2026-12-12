@@ -1,0 +1,57 @@
+# Local toolchains, upstream downloads and temporary execution areas
+.local/
+.runtime/
+runtime/
+.tmp/
+.playwright-cli/
+output/playwright/
+.DS_Store
+._*
+
+# Dependency/build caches
+node_modules/
+vendor/
+.coverage/
+coverage/
+*.test
+*.out
+__pycache__/
+*.py[cod]
+
+# Local configuration and identity material
+.env
+.env.*
+!.env.example
+!*.env.example
+*.key
+*_sk
+*.pem
+*.p12
+*.pfx
+*.jks
+wallet/
+wallets/
+network/organizations/
+network/crypto-config/
+network/channel-artifacts/
+network/ledger/
+network/data/
+network/logs/
+
+# Runtime outputs and real or imported patient/source data
+*.log
+logs/
+data/real/
+data/imports/
+imports/
+secrets/
+credentials/
+experiments/results/raw-private/
+
+# Evidências e resultados gerados ao rodar a rede e o experimento
+evidencias/
+experimento/resultados/
+api/dist/
+
+# Versões fixadas
+!network/versions.env

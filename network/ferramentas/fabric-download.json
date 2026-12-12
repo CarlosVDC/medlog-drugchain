@@ -1,0 +1,8 @@
+{
+  "name": "hyperledger-fabric-darwin-arm64-2.5.16.tar.gz",
+  "url": "https://github.com/hyperledger/fabric/releases/download/v2.5.16/hyperledger-fabric-darwin-arm64-2.5.16.tar.gz",
+  "github_digest": "sha256:9f226e9c7e40f81b4f76db349438f8742beeb43d88519b73f2095e4f65f3ab42",
+  "sha256": "9f226e9c7e40f81b4f76db349438f8742beeb43d88519b73f2095e4f65f3ab42",
+  "sample_commit": "8fa2cccb204529690a91a7358a4a1a48db9268be",
+  "sample_sha256": "17702b97ec58cd06417f81f7e1b4c1398fb2869db08386669382f6b16131e973"
+}

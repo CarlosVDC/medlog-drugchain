@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#133e35">
+  <title>MedLog — Gestão de medicamentos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23143e35'/%3E%3Cpath d='M9 29V11h5l6 9 6-9h5v18h-6v-9l-5 8-5-8v9Z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Ir para o conteúdo</a>
+  <div class="sidebar-shade" id="sidebar-shade"></div>
+  <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+    <a class="brand" href="#visao-geral" aria-label="MedLog — Visão geral">
+      <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M7 29V11h6l7 10 7-10h6v18h-7V21l-6 8-6-8v8H7Z" fill="currentColor"/><path d="M25 6c0 5-3 8-8 8 0-5 3-8 8-8Z" fill="#9ed9b5"/></svg></span>
+      <span>medlog<span class="brand-caption">REDE DE CUIDADO</span></span>
+    </a>
+    <div class="nav-caption">ESPAÇO DE TRABALHO</div>
+    <nav id="navigation"></nav>
+    <div class="sidebar-bottom">
+      <div class="network-seal"><span class="seal-icon" aria-hidden="true">✳</span><div>Uma rede conectada<small>Medicamentos, do início ao destino.</small></div></div>
+      <div class="profile-switch" id="profile-switch" hidden></div>
+      <div class="operator"><span class="avatar" id="operator-avatar">M</span><div class="operator-details"><strong id="operator-label">Conectando…</strong><small id="operator-role">Ambiente local</small></div><span class="operator-dot" aria-hidden="true"></span></div>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-leading"><button class="icon-button menu-toggle" id="menu-toggle" aria-label="Abrir navegação" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><span class="breadcrumb">Rede municipal <span>/</span> <strong id="breadcrumb-current">Visão geral</strong></span></div>
+      <div class="topbar-trailing"><time id="current-date"></time><span class="connection" id="connection"><span class="connection-dot"></span><span>Conectando</span></span></div>
+    </header>
+    <main id="main-content" tabindex="-1"></main>
+    <footer class="page-footer"><span>MedLog Drugchain <span class="footer-dot">·</span> Projeto de pesquisa</span><span>Ambiente de demonstração local</span></footer>
+  </div>
+  <dialog id="record-dialog" class="record-dialog" aria-labelledby="dialog-title"></dialog>
+  <dialog id="event-dialog" class="record-dialog event-dialog" aria-labelledby="event-dialog-title"></dialog>
+  <div id="notifications" class="notifications" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>

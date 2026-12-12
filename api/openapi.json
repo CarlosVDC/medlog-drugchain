@@ -1,0 +1,3478 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MedLog API — primeira entrega",
+    "version": "0.1.0",
+    "description": "API local autenticada para cadastro/consulta de medicamentos e unidades e para o registro de eventos (envelope + núcleo + payload, docs/eventos.md) em Hyperledger Fabric. Operações explícitas, sem endpoint genérico de chaincode. Credenciais CA e chaves ficam no servidor; bearer por operador é provisionado localmente. Limite de corpo: 16 KiB (payload canônico de evento: 12 KiB). Hashes: SHA-256 hex de JCS (RFC 8785)."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:3000",
+      "description": "Somente loopback local"
+    }
+  ],
+  "security": [
+    {
+      "OperatorBearer": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "summary": "Verifica se o processo HTTP está vivo; não atesta disponibilidade do ledger.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Processo ativo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "up"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/medications": {
+      "post": {
+        "operationId": "createMedication",
+        "summary": "Cadastra medicamento e aguarda confirmação do ledger.",
+        "description": "Exige medlog.active=true, medlog.participant=true e medlog.canManageCatalog=true em certificado Org1. O primeiro cadastro deve ser a própria unidade ALMOX do gestor autorizado. IDs estáveis fornecidos pelo cliente.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "description": "Escopo: identidade CA + operação. Repetir conteúdo idêntico é seguro; outro conteúdo retorna 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MedicationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Repetição idêntica confirmada; preserva a transação original.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Efeito de negócio confirmado no ledger com commit VALID.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Resultado UNKNOWN depois de iniciar submit. Contém transactionId e operationId; consultar GET /v1/operations/{operationId}. A API não reenvia automaticamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de conteúdo/existência ou transação confirmada INVALID; nunca sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Operation"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que 16 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type, codificação ou compressão não suportados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno sem detalhes sensíveis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listMedications",
+        "summary": "Lista o catálogo com paginação por cursor.",
+        "description": "Consulta evaluate por participante ativo; não submete transação nem usa número de página. Não há snapshot entre páginas durante cadastros concorrentes.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "bookmark",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cursor opaco da resposta anterior, máximo 2048 bytes UTF-8. Sem cursor inicia a leitura."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página do catálogo confirmado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/medications/{id}": {
+      "get": {
+        "operationId": "getMedication",
+        "summary": "Consulta medicamento por ID.",
+        "description": "Todos os participantes CA ativos, vinculados a uma unidade registrada, podem consultar.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado confirmado do catálogo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Medication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/units": {
+      "post": {
+        "operationId": "createUnit",
+        "summary": "Cadastra unidade e aguarda confirmação do ledger.",
+        "description": "Exige medlog.active=true, medlog.participant=true e medlog.canManageCatalog=true em certificado Org1. O primeiro cadastro deve ser a própria unidade ALMOX do gestor autorizado. IDs estáveis fornecidos pelo cliente.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "description": "Escopo: identidade CA + operação. Repetir conteúdo idêntico é seguro; outro conteúdo retorna 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Repetição idêntica confirmada; preserva a transação original.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Efeito de negócio confirmado no ledger com commit VALID.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Resultado UNKNOWN depois de iniciar submit. Contém transactionId e operationId; consultar GET /v1/operations/{operationId}. A API não reenvia automaticamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de conteúdo/existência ou transação confirmada INVALID; nunca sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Operation"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que 16 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type, codificação ou compressão não suportados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno sem detalhes sensíveis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listUnits",
+        "summary": "Lista o catálogo com paginação por cursor.",
+        "description": "Consulta evaluate por participante ativo; não submete transação nem usa número de página. Não há snapshot entre páginas durante cadastros concorrentes.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "bookmark",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cursor opaco da resposta anterior, máximo 2048 bytes UTF-8. Sem cursor inicia a leitura."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página do catálogo confirmado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/units/{id}": {
+      "get": {
+        "operationId": "getUnit",
+        "summary": "Consulta unidade por ID.",
+        "description": "Todos os participantes CA ativos, vinculados a uma unidade registrada, podem consultar.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9-]{1,31}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estado confirmado do catálogo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/operations/{operationId}": {
+      "get": {
+        "operationId": "getOperation",
+        "summary": "Reconcilia a operação do próprio autor sem resubmeter.",
+        "description": "Registro no ledger comprova VALID. Se o diário registra tentativa incerta e o registro ainda está ausente, retorna 202 UNKNOWN; ausência não prova falha. Valida recurso e conteúdo contra o pedido original. O status INVALID só é informado quando o Fabric o confirma.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "operationId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação confirmada VALID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Resultado UNKNOWN depois de iniciar submit. Contém transactionId e operationId; consultar GET /v1/operations/{operationId}. A API não reenvia automaticamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Operação não encontrada para esse autor e sem tentativa registrada no diário local.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflito de conteúdo/existência ou transação confirmada INVALID; nunca sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Operation"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/units/{id}/inventory": {
+      "get": {
+        "operationId": "getInventory",
+        "summary": "Consulta estoque público da unidade por entrada/lote.",
+        "description": "Retorna custódia, disponibilidade e vencidos; não contém preço, fornecedor ou CPF. Consulta evaluate; não inclui quantidades em trânsito na custódia da unidade.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9-]{1,31}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estoque confirmado da unidade.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inventory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos, campos duplicados/desconhecidos, JSON inválido ou chave ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events": {
+      "post": {
+        "operationId": "recordEvent",
+        "summary": "Registra um evento (envelope + núcleo + payload) e aguarda confirmação do ledger.",
+        "description": "Valida o formato do envelope, canonicaliza núcleo e payload (JCS, RFC 8785), calcula payloadHash e nucleoHash e chama RecordEvent(opID, envelopeJSON, payloadHash, nucleoHash) com transient `nucleo` e `payload`. Regras de negócio (capacidades, referências, saldos, FEFO) são do contrato. Mesma semântica de confirmação, repetição e UNKNOWN do catálogo; reconciliação em GET /v1/operations/{operationId}.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "description": "Escopo: identidade CA + operação. Repetir conteúdo idêntico é seguro; outro conteúdo retorna 409."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventInput"
+              },
+              "examples": {
+                "requisicao": {
+                  "summary": "1. Requisição do almoxarifado",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "compras-req-2026-0001",
+                      "tipo": "REQUISICAO",
+                      "versao": 1,
+                      "sistemaOrigem": "compras",
+                      "dataEvento": "2026-08-03T09:00:00-03:00",
+                      "unidade": "ALMOX",
+                      "referencias": [],
+                      "responsavelDeclarado": "joao.almox"
+                    },
+                    "nucleo": {
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 1000
+                        }
+                      ]
+                    },
+                    "payload": {
+                      "numeroRequisicao": "RQ-2026/0001",
+                      "justificativa": "Reposição trimestral da rede básica"
+                    }
+                  }
+                },
+                "processoCompra": {
+                  "summary": "2. Processo de compra (pregão, dois fornecedores)",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "compras-proc-2026-0012",
+                      "tipo": "PROCESSO_COMPRA",
+                      "versao": 1,
+                      "sistemaOrigem": "compras",
+                      "dataEvento": "2026-08-14T14:30:00-03:00",
+                      "unidade": "ALMOX",
+                      "referencias": [
+                        "compras-req-2026-0001"
+                      ],
+                      "responsavelDeclarado": "maria.compras"
+                    },
+                    "nucleo": {
+                      "numeroProcesso": "2026/0012",
+                      "modalidade": "PREGAO",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 600,
+                          "fornecedor": "11222333000144",
+                          "precoUnitarioCentavos": 12
+                        },
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 400,
+                          "fornecedor": "55666777000188",
+                          "precoUnitarioCentavos": 11
+                        }
+                      ]
+                    },
+                    "payload": {
+                      "edital": "PE-12/2026",
+                      "ataSessao": "2026-08-14"
+                    }
+                  }
+                },
+                "empenhoA": {
+                  "summary": "3. Empenho do fornecedor A",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "compras-emp-2026-0007",
+                      "tipo": "EMPENHO",
+                      "versao": 1,
+                      "sistemaOrigem": "compras",
+                      "dataEvento": "2026-08-28T10:15:00-03:00",
+                      "unidade": "ALMOX",
+                      "referencias": [
+                        "compras-proc-2026-0012"
+                      ],
+                      "responsavelDeclarado": "maria.compras"
+                    },
+                    "nucleo": {
+                      "numeroEmpenho": "2026NE000123",
+                      "fornecedor": "11222333000144",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 600,
+                          "precoUnitarioCentavos": 12
+                        }
+                      ]
+                    },
+                    "payload": {
+                      "dotacao": "10.301.0001.2001",
+                      "observacao": "Empenho do pregão 12/2026"
+                    }
+                  }
+                },
+                "empenhoB": {
+                  "summary": "3. Empenho do fornecedor B",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "compras-emp-2026-0008",
+                      "tipo": "EMPENHO",
+                      "versao": 1,
+                      "sistemaOrigem": "compras",
+                      "dataEvento": "2026-08-28T10:20:00-03:00",
+                      "unidade": "ALMOX",
+                      "referencias": [
+                        "compras-proc-2026-0012"
+                      ],
+                      "responsavelDeclarado": "maria.compras"
+                    },
+                    "nucleo": {
+                      "numeroEmpenho": "2026NE000124",
+                      "fornecedor": "55666777000188",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 400,
+                          "precoUnitarioCentavos": 11
+                        }
+                      ]
+                    },
+                    "payload": {
+                      "dotacao": "10.301.0001.2001"
+                    }
+                  }
+                },
+                "recebimentoA1": {
+                  "summary": "4. Recebimento A1 (10 caixas × 30)",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "almox-rec-2026-0001",
+                      "tipo": "RECEBIMENTO",
+                      "versao": 1,
+                      "sistemaOrigem": "almoxarifado",
+                      "dataEvento": "2026-09-02T08:40:00-03:00",
+                      "unidade": "ALMOX",
+                      "referencias": [
+                        "compras-emp-2026-0007"
+                      ],
+                      "responsavelDeclarado": "joao.almox"
+                    },
+                    "nucleo": {
+                      "medicamentoId": "0123456789abcdef0123456789abcdef",
+                      "lote": "L-A1",
+                      "fabricante": "Laboratório Sintético S.A.",
+                      "validade": "2028-06-30",
+                      "quantidadeEmbalagens": 10,
+                      "unidadesPorEmbalagem": 30,
+                      "quantidade": 300
+                    },
+                    "payload": {
+                      "notaFiscal": "000123",
+                      "conferente": "joao.almox"
+                    }
+                  }
+                },
+                "transferenciaEnvio": {
+                  "summary": "6. Envio ALMOX → UBS-A (FEFO escolhe os lotes)",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "almox-transf-2026-0001",
+                      "tipo": "TRANSFERENCIA_ENVIO",
+                      "versao": 1,
+                      "sistemaOrigem": "almoxarifado",
+                      "dataEvento": "2026-09-05T07:30:00-03:00",
+                      "unidade": "ALMOX",
+                      "referencias": [],
+                      "responsavelDeclarado": "joao.almox"
+                    },
+                    "nucleo": {
+                      "destino": "UBS-A",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 500
+                        }
+                      ]
+                    },
+                    "payload": {
+                      "guiaRemessa": "GR-2026-0091"
+                    }
+                  }
+                },
+                "transferenciaConfirmacao": {
+                  "summary": "6. Confirmação pela UBS-A",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "ubs-a-conf-2026-0001",
+                      "tipo": "TRANSFERENCIA_CONFIRMACAO",
+                      "versao": 1,
+                      "sistemaOrigem": "medlog-ui",
+                      "dataEvento": "2026-09-05T11:05:00-03:00",
+                      "unidade": "UBS-A",
+                      "referencias": [
+                        "almox-transf-2026-0001"
+                      ],
+                      "responsavelDeclarado": "ana.ubsa"
+                    },
+                    "nucleo": {},
+                    "payload": {
+                      "conferidoPor": "ana.ubsa"
+                    }
+                  }
+                },
+                "dispensacao": {
+                  "summary": "7. Dispensação de 15 comprimidos",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "ubs-a-disp-2026-0001",
+                      "tipo": "DISPENSACAO",
+                      "versao": 1,
+                      "sistemaOrigem": "dispensacao",
+                      "dataEvento": "2026-09-10T15:20:00-03:00",
+                      "unidade": "UBS-A",
+                      "referencias": [],
+                      "responsavelDeclarado": "ana.ubsa"
+                    },
+                    "nucleo": {
+                      "cpf": "SYNTHETIC-CPF-0001",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 15
+                        }
+                      ]
+                    },
+                    "payload": {
+                      "prescricao": "RX-2026-000045",
+                      "posologia": "8/8h"
+                    }
+                  }
+                },
+                "perda": {
+                  "summary": "8. Perda por avaria",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "ubs-a-perda-2026-0001",
+                      "tipo": "PERDA",
+                      "versao": 1,
+                      "sistemaOrigem": "medlog-ui",
+                      "dataEvento": "2026-09-12T09:00:00-03:00",
+                      "unidade": "UBS-A",
+                      "referencias": [],
+                      "responsavelDeclarado": "ana.ubsa"
+                    },
+                    "nucleo": {
+                      "motivo": "AVARIA",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 5
+                        }
+                      ]
+                    },
+                    "payload": {
+                      "descricao": "Blíster rompido no transporte interno"
+                    }
+                  }
+                },
+                "correcao": {
+                  "summary": "9. Correção da posologia da dispensação de 10",
+                  "value": {
+                    "envelope": {
+                      "eventoId": "ubs-a-corr-2026-0001",
+                      "tipo": "CORRECAO",
+                      "versao": 1,
+                      "sistemaOrigem": "dispensacao",
+                      "dataEvento": "2026-09-13T10:00:00-03:00",
+                      "unidade": "UBS-A",
+                      "referencias": [
+                        "ubs-a-disp-2026-0002"
+                      ],
+                      "responsavelDeclarado": "ana.ubsa"
+                    },
+                    "nucleo": {
+                      "motivo": "Posologia digitada errada",
+                      "alteracoes": {
+                        "payload.posologia": {
+                          "de": "8/8h",
+                          "para": "6/6h"
+                        }
+                      }
+                    },
+                    "payload": {
+                      "chamado": "SUP-2026-0310"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Repetição idêntica confirmada; preserva a transação original.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOperation"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Evento confirmado no ledger com commit VALID.",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOperation"
+                },
+                "examples": {
+                  "empenhoA": {
+                    "summary": "Empenho A confirmado",
+                    "value": {
+                      "operationId": "4b9e2f1c7a3d4e5f8a6b0c1d2e3f4a5b",
+                      "transactionId": "7f3c1e0b9a2d4c5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6",
+                      "status": "VALID",
+                      "resource": {
+                        "type": "event",
+                        "id": "compras-emp-2026-0007"
+                      },
+                      "validationCode": 0,
+                      "replayed": false,
+                      "eventoId": "compras-emp-2026-0007",
+                      "payloadHash": "4e5be1161b3d1c646b9c0b06b91b7026533253b023e37805a85225424f5fc8b1",
+                      "nucleoHash": "75540ece4b68115db08ec18eb91e09fddd67bf1cab1672e34a9716697c090d63"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Resultado UNKNOWN depois de iniciar submit. Contém transactionId e operationId; consultar GET /v1/operations/{operationId}. A API não reenvia automaticamente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOperation"
+                },
+                "examples": {
+                  "unknown": {
+                    "summary": "Timeout após submit",
+                    "value": {
+                      "operationId": "4b9e2f1c7a3d4e5f8a6b0c1d2e3f4a5b",
+                      "transactionId": "7f3c1e0b9a2d4c5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6",
+                      "status": "UNKNOWN",
+                      "resource": {
+                        "type": "event",
+                        "id": "compras-emp-2026-0007"
+                      },
+                      "replayed": false,
+                      "eventoId": "compras-emp-2026-0007",
+                      "payloadHash": "4e5be1161b3d1c646b9c0b06b91b7026533253b023e37805a85225424f5fc8b1",
+                      "nucleoHash": "75540ece4b68115db08ec18eb91e09fddd67bf1cab1672e34a9716697c090d63"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envelope, corpo ou JSON inválidos (inclui chaves duplicadas, números não finitos, campos desconhecidos) ou chave de idempotência ausente; MEDLOG_VALIDATION do contrato.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_CONFLICT, ALREADY_EXISTS (eventoId reutilizado com outra chave), INSUFFICIENT_STOCK (MEDLOG_INSUFFICIENT_STOCK), BALANCE_EXCEEDED (MEDLOG_BALANCE_EXCEEDED, ex.: receber mais 1 do empenho A) ou commit INVALID; nunca sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EventOperation"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que 16 KiB ou payload canônico maior que 12 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type, codificação ou compressão não suportados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "REFERENCE_INVALID (MEDLOG_REFERENCE_INVALID): referência ausente, de tipo errado ou com cardinalidade errada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno sem detalhes sensíveis.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "queryEvents",
+        "summary": "Lista eventos com filtros, ordenados por dataEvento.",
+        "description": "Encaminha QueryEvents(filterJSON, pageSize, bookmark); o filtro contém só os parâmetros informados, em JSON canônico. Eventos de compra só aparecem para canPurchase, canApprove ou canFinanceRead. Parâmetros desconhecidos ou repetidos são rejeitados.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tipo",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "REQUISICAO",
+                "PROCESSO_COMPRA",
+                "EMPENHO",
+                "RECEBIMENTO",
+                "TRANSFERENCIA_ENVIO",
+                "TRANSFERENCIA_CONFIRMACAO",
+                "DISPENSACAO",
+                "PERDA",
+                "CORRECAO"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "unidade",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9-]{1,31}$"
+            },
+            "example": "UBS-A"
+          },
+          {
+            "in": "query",
+            "name": "medicamentoId",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "example": "0123456789abcdef0123456789abcdef"
+          },
+          {
+            "in": "query",
+            "name": "lote",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "Sem controles nem espaços nas extremidades.",
+            "example": "L-A1"
+          },
+          {
+            "in": "query",
+            "name": "recebimentoId",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+              "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+            },
+            "description": "eventoId do RECEBIMENTO consumido."
+          },
+          {
+            "in": "query",
+            "name": "referencia",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+              "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+            },
+            "description": "Eventos que referenciam este eventoId."
+          },
+          {
+            "in": "query",
+            "name": "de",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$",
+              "description": "RFC 3339 com fuso obrigatório (Z ou ±hh:mm)."
+            },
+            "description": "Início sobre dataEvento.",
+            "example": "2026-09-01T00:00:00-03:00"
+          },
+          {
+            "in": "query",
+            "name": "ate",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$",
+              "description": "RFC 3339 com fuso obrigatório (Z ou ±hh:mm)."
+            },
+            "description": "Fim sobre dataEvento; não pode ser anterior a `de`.",
+            "example": "2026-09-30T23:59:59-03:00"
+          },
+          {
+            "in": "query",
+            "name": "pageSize",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "bookmark",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cursor opaco da resposta anterior, máximo 2048 bytes UTF-8. Sem cursor inicia a leitura."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de eventos visíveis ao chamador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                },
+                "examples": {
+                  "dipirona": {
+                    "summary": "Eventos da dipirona em setembro",
+                    "value": {
+                      "items": [
+                        {
+                          "docType": "event",
+                          "eventoId": "ubs-a-disp-2026-0001",
+                          "tipo": "DISPENSACAO",
+                          "versao": 1,
+                          "sistemaOrigem": "dispensacao",
+                          "dataEvento": "2026-09-10T15:20:00-03:00",
+                          "unidade": "UBS-A",
+                          "referencias": [],
+                          "responsavelDeclarado": "ana.ubsa",
+                          "nucleoPublico": {
+                            "itens": [
+                              {
+                                "medicamentoId": "0123456789abcdef0123456789abcdef",
+                                "lote": "L-A1",
+                                "recebimentoId": "almox-rec-2026-0001",
+                                "quantidade": 15
+                              }
+                            ]
+                          },
+                          "payloadHash": "c8b583ddac73c848cdafb0905224a51ef2cf1034f9cb02ec30813093de68d4bc",
+                          "nucleoHash": "6a1c1e704527126c8d455e77a61417fa1c361023f2ed599e6348a710b3858300",
+                          "colecao": "patientsNetwork",
+                          "recordedAt": "2026-09-10T18:20:03Z",
+                          "transactionId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                          "author": {
+                            "mspId": "Org2MSP",
+                            "id": "x509::CN=ubs-a,OU=client::CN=ca.org2.example.com"
+                          }
+                        }
+                      ],
+                      "bookmark": "",
+                      "fetchedRecordsCount": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido, desconhecido ou repetido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/{eventoId}": {
+      "get": {
+        "operationId": "getEvent",
+        "summary": "Consulta um evento (GetEvent).",
+        "description": "Registro público; com `privado` quando o chamador pode ler a coleção do evento. Não aceita parâmetros de consulta.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventoId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+              "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+            },
+            "example": "ubs-a-disp-2026-0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evento.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRecord"
+                },
+                "examples": {
+                  "dispensacao": {
+                    "summary": "Dispensação vista pela UBS-A",
+                    "value": {
+                      "docType": "event",
+                      "eventoId": "ubs-a-disp-2026-0001",
+                      "tipo": "DISPENSACAO",
+                      "versao": 1,
+                      "sistemaOrigem": "dispensacao",
+                      "dataEvento": "2026-09-10T15:20:00-03:00",
+                      "unidade": "UBS-A",
+                      "referencias": [],
+                      "responsavelDeclarado": "ana.ubsa",
+                      "nucleoPublico": {
+                        "itens": [
+                          {
+                            "medicamentoId": "0123456789abcdef0123456789abcdef",
+                            "lote": "L-A1",
+                            "recebimentoId": "almox-rec-2026-0001",
+                            "quantidade": 15
+                          }
+                        ]
+                      },
+                      "payloadHash": "c8b583ddac73c848cdafb0905224a51ef2cf1034f9cb02ec30813093de68d4bc",
+                      "nucleoHash": "6a1c1e704527126c8d455e77a61417fa1c361023f2ed599e6348a710b3858300",
+                      "colecao": "patientsNetwork",
+                      "recordedAt": "2026-09-10T18:20:03Z",
+                      "transactionId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                      "author": {
+                        "mspId": "Org2MSP",
+                        "id": "x509::CN=ubs-a,OU=client::CN=ca.org2.example.com"
+                      },
+                      "privado": {
+                        "nucleo": {
+                          "cpf": "SYNTHETIC-CPF-0001",
+                          "itens": [
+                            {
+                              "medicamentoId": "0123456789abcdef0123456789abcdef",
+                              "quantidade": 15
+                            }
+                          ]
+                        },
+                        "payload": "{\"posologia\":\"8/8h\",\"prescricao\":\"RX-2026-000045\"}"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido, desconhecido ou repetido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/{eventoId}/trace": {
+      "get": {
+        "operationId": "traceEvent",
+        "summary": "Rastreia ancestrais e descendentes de um evento (TraceEvent).",
+        "description": "Ancestrais seguem `referencias`; descendentes incluem eventos que referenciam o evento e, para RECEBIMENTO, movimentos que consomem o recebimentoId, pela cadeia de transferências até a dispensação.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventoId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+              "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+            },
+            "example": "almox-rec-2026-0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Árvore de rastreio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventTrace"
+                },
+                "examples": {
+                  "recebimentoA1": {
+                    "summary": "Do recebimento A1 até os CPFs (visão da UBS-A)",
+                    "value": {
+                      "evento": {
+                        "eventoId": "almox-rec-2026-0001",
+                        "tipo": "RECEBIMENTO",
+                        "unidade": "ALMOX"
+                      },
+                      "ancestrais": [
+                        {
+                          "eventoId": "compras-emp-2026-0007",
+                          "tipo": "EMPENHO",
+                          "oculto": true
+                        },
+                        {
+                          "eventoId": "compras-proc-2026-0012",
+                          "tipo": "PROCESSO_COMPRA",
+                          "oculto": true
+                        },
+                        {
+                          "eventoId": "compras-req-2026-0001",
+                          "tipo": "REQUISICAO",
+                          "oculto": true
+                        }
+                      ],
+                      "descendentes": [
+                        {
+                          "eventoId": "almox-transf-2026-0001",
+                          "tipo": "TRANSFERENCIA_ENVIO",
+                          "unidade": "ALMOX"
+                        },
+                        {
+                          "eventoId": "ubs-a-conf-2026-0001",
+                          "tipo": "TRANSFERENCIA_CONFIRMACAO",
+                          "unidade": "UBS-A"
+                        },
+                        {
+                          "eventoId": "ubs-a-disp-2026-0001",
+                          "tipo": "DISPENSACAO",
+                          "unidade": "UBS-A"
+                        },
+                        {
+                          "eventoId": "ubs-a-disp-2026-0002",
+                          "tipo": "DISPENSACAO",
+                          "unidade": "UBS-A"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido, desconhecido ou repetido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events/{eventoId}/verify": {
+      "post": {
+        "operationId": "verifyEvent",
+        "summary": "Confere a integridade de um payload (e opcionalmente do núcleo) contra o registro público.",
+        "description": "Canonicaliza (JCS), calcula SHA-256 e compara com payloadHash/nucleoHash do registro público (GetEvent). Somente leitura: nenhuma transação é criada e não exige Idempotency-Key. `blockNumber` vem de qscc GetBlockByTxID e é omitido se a consulta falhar. Resposta 200 também quando não confere.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventoId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+              "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+            },
+            "example": "ubs-a-disp-2026-0001"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyInput"
+              },
+              "examples": {
+                "original": {
+                  "summary": "Payload original da dispensação",
+                  "value": {
+                    "payload": {
+                      "prescricao": "RX-2026-000045",
+                      "posologia": "8/8h"
+                    },
+                    "nucleo": {
+                      "cpf": "SYNTHETIC-CPF-0001",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "quantidade": 15
+                        }
+                      ]
+                    }
+                  }
+                },
+                "adulterado": {
+                  "summary": "Payload adulterado (posologia alterada)",
+                  "value": {
+                    "payload": {
+                      "prescricao": "RX-2026-000045",
+                      "posologia": "4/4h"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resultado da comparação.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResult"
+                },
+                "examples": {
+                  "confere": {
+                    "summary": "Confere",
+                    "value": {
+                      "eventoId": "ubs-a-disp-2026-0001",
+                      "payloadHash": {
+                        "esperado": "c8b583ddac73c848cdafb0905224a51ef2cf1034f9cb02ec30813093de68d4bc",
+                        "calculado": "c8b583ddac73c848cdafb0905224a51ef2cf1034f9cb02ec30813093de68d4bc",
+                        "confere": true
+                      },
+                      "nucleoHash": {
+                        "esperado": "6a1c1e704527126c8d455e77a61417fa1c361023f2ed599e6348a710b3858300",
+                        "calculado": "6a1c1e704527126c8d455e77a61417fa1c361023f2ed599e6348a710b3858300",
+                        "confere": true
+                      },
+                      "transactionId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                      "recordedAt": "2026-09-10T18:20:03Z",
+                      "autor": {
+                        "mspId": "Org2MSP",
+                        "id": "x509::CN=ubs-a,OU=client::CN=ca.org2.example.com"
+                      },
+                      "blockNumber": 27
+                    }
+                  },
+                  "naoConfere": {
+                    "summary": "Não confere",
+                    "value": {
+                      "eventoId": "ubs-a-disp-2026-0001",
+                      "payloadHash": {
+                        "esperado": "c8b583ddac73c848cdafb0905224a51ef2cf1034f9cb02ec30813093de68d4bc",
+                        "calculado": "a99f20d582cd94074205e105e3f10497fd018335a92a81ce5587b934f489f05e",
+                        "confere": false
+                      },
+                      "transactionId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                      "recordedAt": "2026-09-10T18:20:03Z",
+                      "autor": {
+                        "mspId": "Org2MSP",
+                        "id": "x509::CN=ubs-a,OU=client::CN=ca.org2.example.com"
+                      },
+                      "blockNumber": 27
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo inválido (campos desconhecidos, payload ausente ou não objeto, JSON inválido) ou parâmetro de consulta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Corpo maior que 16 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type, codificação ou compressão não suportados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/units/{id}/position": {
+      "get": {
+        "operationId": "getPositionAt",
+        "summary": "Reconstrói o estoque da unidade em um instante (GetPositionAt).",
+        "description": "Encaminha GetPositionAt(unidade, ateRFC3339). Usa recordedAt (tempo do ledger), não dataEvento. `at` é obrigatório e é o único parâmetro aceito.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9-]{1,31}$"
+            },
+            "example": "UBS-A"
+          },
+          {
+            "in": "query",
+            "name": "at",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$",
+              "description": "RFC 3339 com fuso obrigatório (Z ou ±hh:mm)."
+            },
+            "example": "2026-09-10T12:00:00-03:00"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Posição da unidade.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PositionAt"
+                },
+                "examples": {
+                  "antesDaDispensacao": {
+                    "summary": "UBS-A antes das dispensações",
+                    "value": {
+                      "unidade": "UBS-A",
+                      "ate": "2026-09-10T12:00:00-03:00",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "lote": "L-A1",
+                          "recebimentoId": "almox-rec-2026-0001",
+                          "validade": "2028-06-30",
+                          "quantidade": 300
+                        },
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "lote": "L-A2",
+                          "recebimentoId": "almox-rec-2026-0002",
+                          "validade": "2028-09-30",
+                          "quantidade": 200
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido, desconhecido ou repetido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/patients/{cpf}/dispensations": {
+      "get": {
+        "operationId": "getPatientHistory",
+        "summary": "Histórico de dispensações de um CPF sintético (GetPatientDispensations).",
+        "description": "Encaminha GetPatientDispensations(cpf), nome adotado no chaincode para o GetPatientHistory(cpf) da especificação (o GetPatientHistory antigo, com CPF em transient, foi mantido). Qualquer participante autenticado ativo (decisão D04). Somente CPFs sintéticos; o CPF não aparece nos logs técnicos (rota parametrizada).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cpf",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^SYNTHETIC-CPF-[0-9A-Za-z-]{1,40}$"
+            },
+            "example": "SYNTHETIC-CPF-0001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dispensações do paciente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientHistory"
+                },
+                "examples": {
+                  "cpf0001": {
+                    "summary": "CPF sintético 0001",
+                    "value": {
+                      "cpf": "SYNTHETIC-CPF-0001",
+                      "dispensacoes": [
+                        {
+                          "eventoId": "ubs-a-disp-2026-0001",
+                          "unidade": "UBS-A",
+                          "dataEvento": "2026-09-10T15:20:00-03:00",
+                          "itens": [
+                            {
+                              "medicamentoId": "0123456789abcdef0123456789abcdef",
+                              "lote": "L-A1",
+                              "recebimentoId": "almox-rec-2026-0001",
+                              "quantidade": 15
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido, desconhecido ou repetido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/purchases/{processoId}/balance": {
+      "get": {
+        "operationId": "getPurchaseBalance",
+        "summary": "Saldo de um processo de compra (GetPurchaseBalance).",
+        "description": "`processoId` é o eventoId do PROCESSO_COMPRA. Exige canFinanceRead ou canPurchase (verificado pelo contrato). Resposta repassada sem remodelagem.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "processoId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+              "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+            },
+            "example": "compras-proc-2026-0012"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Saldo do processo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseBalance"
+                },
+                "examples": {
+                  "processo12": {
+                    "summary": "Processo 12/2026 após os recebimentos (ilustrativo)",
+                    "value": {
+                      "processoId": "compras-proc-2026-0012",
+                      "itens": [
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "fornecedor": "11222333000144",
+                          "requisitado": 1000,
+                          "noProcesso": 600,
+                          "empenhado": 600,
+                          "recebido": 600,
+                          "pendente": 0,
+                          "precoUnitarioCentavos": 12
+                        },
+                        {
+                          "medicamentoId": "0123456789abcdef0123456789abcdef",
+                          "fornecedor": "55666777000188",
+                          "requisitado": 1000,
+                          "noProcesso": 400,
+                          "empenhado": 400,
+                          "recebido": 400,
+                          "pendente": 0,
+                          "precoUnitarioCentavos": 11
+                        }
+                      ],
+                      "empenhos": [
+                        "compras-emp-2026-0007",
+                        "compras-emp-2026-0008"
+                      ],
+                      "recebimentos": [
+                        "almox-rec-2026-0001",
+                        "almox-rec-2026-0002",
+                        "almox-rec-2026-0003"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parâmetro inválido, desconhecido ou repetido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente ou inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A identidade CA não tem os atributos ou a unidade necessários.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Registro ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Mais de 120 requisições autenticadas por operador por minuto.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ledger indisponível antes da submissão ou durante leitura.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "OperatorBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "32 bytes aleatórios em base64url (43 caracteres)",
+        "description": "Token opaco mapeado no servidor para uma identidade CA específica; não é JWT. Não contém papel/local/MSP escolhidos pelo cliente."
+      }
+    },
+    "schemas": {
+      "MedicationInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "activeIngredient",
+          "strength",
+          "dosageForm",
+          "unit"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "activeIngredient": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "strength": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "dosageForm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          }
+        }
+      },
+      "UnitInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "type",
+          "mspId"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]{1,31}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ALMOX",
+              "UBS"
+            ]
+          },
+          "mspId": {
+            "type": "string",
+            "enum": [
+              "Org1MSP",
+              "Org2MSP"
+            ],
+            "description": "Organização responsável pela unidade cadastrada. Não altera a identidade que assina a requisição; ALMOX exige Org1MSP e UBS exige Org2MSP."
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "type": {
+                "const": "ALMOX"
+              },
+              "mspId": {
+                "const": "Org1MSP"
+              }
+            }
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "UBS"
+              },
+              "mspId": {
+                "const": "Org2MSP"
+              }
+            }
+          }
+        ]
+      },
+      "Medication": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "activeIngredient",
+          "strength",
+          "dosageForm",
+          "unit",
+          "schemaVersion",
+          "active",
+          "recordedAt",
+          "transactionId",
+          "author"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "activeIngredient": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "strength": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "dosageForm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "active": {
+            "type": "boolean",
+            "const": true
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transactionId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "author": {
+            "type": "object",
+            "required": [
+              "mspId",
+              "id"
+            ],
+            "properties": {
+              "mspId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "description": "Identificador Fabric obtido do certificado."
+              }
+            }
+          }
+        }
+      },
+      "Unit": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "type",
+          "mspId",
+          "schemaVersion",
+          "active",
+          "recordedAt",
+          "transactionId",
+          "author"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]{1,31}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160,
+            "description": "Texto sem espaços nas extremidades, caracteres de controle ou substitutos Unicode isolados."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "ALMOX",
+              "UBS"
+            ]
+          },
+          "mspId": {
+            "type": "string",
+            "enum": [
+              "Org1MSP",
+              "Org2MSP"
+            ],
+            "description": "Organização responsável pela unidade cadastrada. Não altera a identidade que assina a requisição; ALMOX exige Org1MSP e UBS exige Org2MSP."
+          },
+          "schemaVersion": {
+            "type": "integer",
+            "const": 1
+          },
+          "active": {
+            "type": "boolean",
+            "const": true
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transactionId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "author": {
+            "type": "object",
+            "required": [
+              "mspId",
+              "id"
+            ],
+            "properties": {
+              "mspId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string",
+                "description": "Identificador Fabric obtido do certificado."
+              }
+            }
+          }
+        }
+      },
+      "Operation": {
+        "type": "object",
+        "required": [
+          "operationId",
+          "transactionId",
+          "status",
+          "resource"
+        ],
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "transactionId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "VALID",
+              "INVALID"
+            ]
+          },
+          "resource": {
+            "type": "object",
+            "required": [
+              "type",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "medication",
+                  "unit",
+                  "event"
+                ]
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          },
+          "validationCode": {
+            "type": "integer",
+            "description": "Código de validação Fabric; 0 significa VALID."
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error",
+          "requestId"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "MedicationPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "bookmark",
+          "fetchedRecordsCount"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Medication"
+            }
+          },
+          "bookmark": {
+            "type": "string",
+            "description": "Cursor opaco do CouchDB; reutilizar sem interpretar. Vazio indica fim. Até 2048 bytes UTF-8."
+          },
+          "fetchedRecordsCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "UnitPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "bookmark",
+          "fetchedRecordsCount"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Unit"
+            }
+          },
+          "bookmark": {
+            "type": "string",
+            "description": "Cursor opaco do CouchDB; reutilizar sem interpretar. Vazio indica fim. Até 2048 bytes UTF-8."
+          },
+          "fetchedRecordsCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "Inventory": {
+        "type": "object",
+        "required": [
+          "location",
+          "items"
+        ],
+        "properties": {
+          "location": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "entryId",
+                "medicationId",
+                "batchCode",
+                "expiry",
+                "quantity",
+                "available",
+                "blockedExpired"
+              ],
+              "properties": {
+                "entryId": {
+                  "type": "string"
+                },
+                "medicationId": {
+                  "type": "string"
+                },
+                "batchCode": {
+                  "type": "string"
+                },
+                "expiry": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Custódia atual nesta unidade."
+                },
+                "available": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "blockedExpired": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Quantidade vencida segundo a data da proposta UTC-03."
+                }
+              }
+            }
+          }
+        }
+      },
+      "EventEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventoId",
+          "tipo",
+          "versao",
+          "sistemaOrigem",
+          "dataEvento",
+          "unidade"
+        ],
+        "description": "Parte fixa de todo evento (docs/eventos.md, seção 1.1). A API valida o formato; existência, unicidade, unidade do certificado e cardinalidade das referências são verificadas pelo contrato.",
+        "properties": {
+          "eventoId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+            "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "REQUISICAO",
+              "PROCESSO_COMPRA",
+              "EMPENHO",
+              "RECEBIMENTO",
+              "TRANSFERENCIA_ENVIO",
+              "TRANSFERENCIA_CONFIRMACAO",
+              "DISPENSACAO",
+              "PERDA",
+              "CORRECAO"
+            ]
+          },
+          "versao": {
+            "type": "integer",
+            "const": 1
+          },
+          "sistemaOrigem": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]{1,31}$",
+            "description": "Ex.: compras, almoxarifado, dispensacao, medlog-ui."
+          },
+          "dataEvento": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$",
+            "description": "Data declarada do fato no sistema de origem, RFC 3339 com fuso. O contrato recusa mais de 5 min no futuro."
+          },
+          "unidade": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9-]{1,31}$",
+            "description": "Unidade ativa; deve ser igual à localização do certificado do autor."
+          },
+          "referencias": {
+            "type": "array",
+            "maxItems": 20,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+              "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+            },
+            "default": [],
+            "description": "eventoIds já existentes. Ausente equivale a lista vazia."
+          },
+          "responsavelDeclarado": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Declaratório; não concede autoridade. Sem caracteres de controle nem espaços nas extremidades."
+          }
+        }
+      },
+      "EventInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "envelope",
+          "nucleo",
+          "payload"
+        ],
+        "description": "Corpo até 16 KiB, sem chaves duplicadas em nenhum nível e com profundidade até 64. Núcleo e payload são canonicalizados (JCS, RFC 8785) pela API e enviados ao contrato somente em transient.",
+        "properties": {
+          "envelope": {
+            "$ref": "#/components/schemas/EventEnvelope"
+          },
+          "nucleo": {
+            "type": "object",
+            "description": "Fixo por tipo e versão (docs/eventos.md, seção 3). Validado pelo contrato; campos desconhecidos são recusados por ele."
+          },
+          "payload": {
+            "type": "object",
+            "description": "Livre, dado original do sistema de origem, até 12 KiB na forma canônica. Nunca interpretado pelo contrato."
+          }
+        }
+      },
+      "EventOperation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Operation"
+          },
+          {
+            "type": "object",
+            "required": [
+              "eventoId",
+              "payloadHash",
+              "nucleoHash"
+            ],
+            "properties": {
+              "eventoId": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+                "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+              },
+              "payloadHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$",
+                "description": "SHA-256 hex de JCS(payload)."
+              },
+              "nucleoHash": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$",
+                "description": "SHA-256 hex de JCS(nucleo)."
+              }
+            }
+          }
+        ]
+      },
+      "EventRecord": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Registro público repassado do contrato sem remodelagem. Quando o chamador pode ler a coleção do evento, inclui `privado:{nucleo, payload}`.",
+        "properties": {
+          "docType": {
+            "const": "event"
+          },
+          "eventoId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+            "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "REQUISICAO",
+              "PROCESSO_COMPRA",
+              "EMPENHO",
+              "RECEBIMENTO",
+              "TRANSFERENCIA_ENVIO",
+              "TRANSFERENCIA_CONFIRMACAO",
+              "DISPENSACAO",
+              "PERDA",
+              "CORRECAO"
+            ]
+          },
+          "versao": {
+            "type": "integer"
+          },
+          "sistemaOrigem": {
+            "type": "string"
+          },
+          "dataEvento": {
+            "type": "string"
+          },
+          "unidade": {
+            "type": "string"
+          },
+          "referencias": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "responsavelDeclarado": {
+            "type": "string"
+          },
+          "nucleoPublico": {
+            "type": "object",
+            "description": "Nunca contém preço, fornecedor, número de empenho/processo ou CPF."
+          },
+          "payloadHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "nucleoHash": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "colecao": {
+            "type": "string",
+            "enum": [
+              "financeAlmox",
+              "patientsNetwork",
+              "eventsNetwork"
+            ]
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "author": {
+            "type": "object",
+            "properties": {
+              "mspId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          },
+          "privado": {
+            "type": "object",
+            "properties": {
+              "nucleo": {
+                "type": "object"
+              },
+              "payload": {
+                "type": "string",
+                "description": "String canônica (JCS) do payload."
+              }
+            }
+          }
+        }
+      },
+      "EventPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "bookmark",
+          "fetchedRecordsCount"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventRecord"
+            }
+          },
+          "bookmark": {
+            "type": "string",
+            "description": "Cursor opaco do CouchDB; reutilizar sem interpretar. Vazio indica fim. Até 2048 bytes UTF-8."
+          },
+          "fetchedRecordsCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          }
+        }
+      },
+      "EventTrace": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Árvore de rastreio repassada do contrato. Limite de 500 nós; eventos de compra invisíveis ao chamador aparecem como `{eventoId, tipo, oculto:true}`.",
+        "properties": {
+          "evento": {
+            "$ref": "#/components/schemas/EventRecord"
+          },
+          "ancestrais": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "descendentes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "evento",
+          "ancestrais",
+          "descendentes"
+        ]
+      },
+      "PositionAt": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Estoque reconstruído reprocessando os eventos de estoque com `recordedAt ≤ ate` (tempo do ledger).",
+        "properties": {
+          "unidade": {
+            "type": "string"
+          },
+          "ate": {
+            "type": "string"
+          },
+          "itens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "medicamentoId": {
+                  "type": "string"
+                },
+                "lote": {
+                  "type": "string"
+                },
+                "recebimentoId": {
+                  "type": "string"
+                },
+                "validade": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "quantidade": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "unidade",
+          "ate",
+          "itens"
+        ]
+      },
+      "PatientHistory": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Dispensações do CPF sintético, consultadas na coleção patientsNetwork.",
+        "properties": {
+          "cpf": {
+            "type": "string"
+          },
+          "dispensacoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "eventoId": {
+                  "type": "string"
+                },
+                "unidade": {
+                  "type": "string"
+                },
+                "dataEvento": {
+                  "type": "string"
+                },
+                "itens": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "cpf",
+          "dispensacoes"
+        ]
+      },
+      "PurchaseBalance": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "Saldo do processo repassado do contrato: por medicamento+fornecedor, requisitado, no processo, empenhado, recebido, pendente e preço; lista de empenhos e recebimentos. O formato exato é definido pelo chaincode.",
+        "properties": {}
+      },
+      "VerifyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "payload"
+        ],
+        "properties": {
+          "payload": {
+            "type": "object",
+            "description": "Payload original a conferir; a ordem das chaves e os espaços não importam (JCS)."
+          },
+          "nucleo": {
+            "type": "object",
+            "description": "Opcional; quando presente, o nucleoHash também é comparado."
+          }
+        }
+      },
+      "HashComparison": {
+        "type": "object",
+        "required": [
+          "esperado",
+          "calculado",
+          "confere"
+        ],
+        "properties": {
+          "esperado": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "calculado": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "confere": {
+            "type": "boolean"
+          }
+        }
+      },
+      "VerifyResult": {
+        "type": "object",
+        "required": [
+          "eventoId",
+          "payloadHash",
+          "transactionId",
+          "recordedAt",
+          "autor"
+        ],
+        "properties": {
+          "eventoId": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+            "description": "Identificador do evento, único na rede; recomenda-se prefixar com o sistema de origem."
+          },
+          "payloadHash": {
+            "$ref": "#/components/schemas/HashComparison"
+          },
+          "nucleoHash": {
+            "$ref": "#/components/schemas/HashComparison"
+          },
+          "transactionId": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "autor": {
+            "type": "object",
+            "properties": {
+              "mspId": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          },
+          "blockNumber": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bloco da transação via qscc GetBlockByTxID; omitido se a consulta falhar."
+          }
+        }
+      }
+    }
+  }
+}
