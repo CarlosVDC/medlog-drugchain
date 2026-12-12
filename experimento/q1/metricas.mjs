@@ -1,4 +1,4 @@
-// Métricas da Q1 a partir de rodadas.csv (03-desenho.md, "Métricas").
+// Métricas da Q1 a partir de rodadas.csv.
 //   M2 = 100 × D / A   (A: alterações confirmadas em SQLite após a validação basal; D: detectadas em W)
 //   M3 = Σ(tdet − t0) / (D × 1e6) ms, condicionada à detecção
 // Controles não entram nos denominadores; seus alertas são falsos positivos.
@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { lerCsv } from './saidas.mjs';
 import { CATALOGO_Q1 } from './protocolo.mjs';
 
+// Reconhece o valor verdadeiro no texto do CSV.
 const verdade = (v) => v === 'true';
 
 /** Estatísticas descritivas de uma lista de ms (desvio-padrão amostral). */
@@ -19,10 +20,12 @@ export function estatisticas(valores) {
   const ordenados = [...valores].sort((a, b) => a - b);
   const media = valores.reduce((s, v) => s + v, 0) / n;
   const desvio = n > 1 ? Math.sqrt(valores.reduce((s, v) => s + (v - media) ** 2, 0) / (n - 1)) : null;
+  // Interpola o quantil entre observações ordenadas.
   const quantil = (p) => { const pos = (n - 1) * p; const i = Math.floor(pos); return ordenados[i] + (ordenados[Math.min(i + 1, n - 1)] - ordenados[i]) * (pos - i); };
   return { n, media, desvio, minimo: ordenados[0], mediana: quantil(0.5), p95: quantil(0.95), maximo: ordenados[n - 1] };
 }
 
+// Resume os resultados de detecção de adulterações.
 function resumoAdulteracoes(linhas) {
   const planejadas = linhas.length;
   const intervencoes = linhas.filter((l) => verdade(l.intervencao_confirmada));
@@ -40,6 +43,7 @@ function resumoAdulteracoes(linhas) {
   };
 }
 
+// Apura os resultados dos controles sem adulteração.
 function resumoControles(linhas) {
   const intervencoes = linhas.filter((l) => verdade(l.intervencao_confirmada));
   return { planejados: linhas.length, intervencoes: intervencoes.length, falsos_positivos: linhas.filter((l) => verdade(l.falso_positivo)).length,
@@ -47,11 +51,13 @@ function resumoControles(linhas) {
     inconclusivos: linhas.filter((l) => l.estado_rodada === 'inconclusivo').length, preservacao_ok: intervencoes.filter((l) => verdade(l.original_preservado)).length };
 }
 
+// Consolida as métricas da execução por cenário.
 export function calcularMetricas(registros) {
   const adulteracoes = registros.filter((r) => r.classe === 'adulteracao');
   const controles = registros.filter((r) => r.classe === 'controle');
   const verificacoes = registros.filter((r) => r.classe === 'verificacao');
   const categoria = new Map(CATALOGO_Q1.map((c) => [c.id, c.categoria]));
+  // Agrupa as ocorrências pela chave indicada.
   const agrupar = (lista, chave) => {
     const grupos = {};
     for (const l of lista) (grupos[chave(l)] ??= []).push(l);
@@ -75,11 +81,14 @@ export function calcularMetricas(registros) {
   };
 }
 
+// Formata o número e distingue valores ausentes dos inaplicáveis.
 const fmt = (v, casas = 1) => (v === null || v === undefined ? '—' : v === 'NA' ? 'NA' : Number(v).toFixed(casas));
 
+// Formata os resultados como tabela Markdown.
 export function tabelaMarkdown(m) {
   const linhas = ['| Estrato | Planejadas | Alterações confirmadas | Detecções | M2 (%) | M3 média (ms) | Desvio (ms) | Mediana (ms) | Mín–máx (ms) | Inconclusivas | Preservação |',
     '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|'];
+  // Acrescenta os resultados do grupo à tabela Markdown.
   const linha = (nome, r) => linhas.push(`| ${nome} | ${r.planejadas} | ${r.alteracoes_confirmadas} | ${r.deteccoes} | ${fmt(r.M2_pct)} | ${fmt(r.M3_ms.media)} | ${fmt(r.M3_ms.desvio)} | ${fmt(r.M3_ms.mediana)} | ${fmt(r.M3_ms.minimo)}–${fmt(r.M3_ms.maximo)} | ${r.inconclusivas} | ${r.preservacao_ok}/${r.alteracoes_confirmadas} |`);
   for (const [k, r] of Object.entries(m.adulteracoes.porCenario)) linha(k, r);
   linha('**Total**', m.adulteracoes.total);
@@ -95,6 +104,7 @@ export function tabelaMarkdown(m) {
   return linhas.join('\n');
 }
 
+// Salva os indicadores calculados da execução.
 export function gravarMetricas(diretorio) {
   const { registros } = lerCsv(readFileSync(join(diretorio, 'rodadas.csv'), 'utf8'));
   const metricas = calcularMetricas(registros);

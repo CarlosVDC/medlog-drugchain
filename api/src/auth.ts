@@ -3,6 +3,7 @@ import type { RequestHandler } from 'express';
 import type { OperatorConfig } from './config.js';
 import { ApiError } from './errors.js';
 
+// Confere o token e identifica o operador da requisição.
 export function authenticate(identities: OperatorConfig[]): RequestHandler {
   const entries = identities.map((identity) => ({ identity, digest: Buffer.from(identity.tokenSha256, 'hex') }));
   return (request, response, next) => {

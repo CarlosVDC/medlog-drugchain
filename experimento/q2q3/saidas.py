@@ -19,22 +19,26 @@ CHAVE = ("execucao_id", "cenario_id", "rodada")
 
 
 def csv_valor(valor):
+    """Converte o valor para a representação usada no CSV."""
     if isinstance(valor, bool):
         return str(valor).lower()
     return "" if valor is None else str(valor)
 
 
 def linha_csv(linha):
+    """Formata uma linha conforme as colunas de saída."""
     return {coluna: csv_valor(linha[coluna]) for coluna in COLUNAS}
 
 
 def gravar_json(destino, objeto):
+    """Salva o documento JSON no disco."""
     temporario = destino.with_suffix(".tmp")
     temporario.write_text(json.dumps(objeto, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     temporario.replace(destino)
 
 
 def validar(diretorio, manifesto):
+    """Cruza o plano e os arquivos de resultados para detectar inconsistências."""
     with (diretorio / "rodadas.csv").open(encoding="utf-8", newline="") as arquivo:
         leitor = csv.DictReader(arquivo)
         exigir(leitor.fieldnames == COLUNAS, "Cabeçalho CSV fora do protocolo")
@@ -65,10 +69,12 @@ def validar(diretorio, manifesto):
 
 
 def taxa(numerador, denominador):
+    """Calcula a proporção considerando denominadores vazios."""
     return 100 * numerador / denominador if denominador else "NA"
 
 
 def contagem(linhas):
+    """Conta as ocorrências planejadas, enviadas e conclusivas."""
     enviadas = [l for l in linhas if l["intervencao_confirmada"]]
     return {
         "planejadas": len(linhas), "enviadas": len(enviadas),
@@ -79,6 +85,7 @@ def contagem(linhas):
 
 
 def resumir(linhas):
+    """Consolida os resultados das ocorrências."""
     invalidas = [l for l in linhas if l["classe"] == "invalida"]
     controles = [l for l in linhas if l["classe"] == "controle"]
     verificacoes = [l for l in linhas if l["classe"] == "verificacao"]
@@ -98,6 +105,7 @@ def resumir(linhas):
 
 
 def metricas(linhas, piloto):
+    """Calcula os indicadores do experimento."""
     cenarios = sorted({l["cenario_id"] for l in linhas})
     return {
         "fase": "piloto" if piloto else "principal",
@@ -110,6 +118,7 @@ def metricas(linhas, piloto):
 
 
 def gravar_rodada(arquivo_csv, arquivo_jsonl, linha):
+    """Registra os resultados e as evidências da rodada."""
     escritor = csv.DictWriter(arquivo_csv, fieldnames=COLUNAS)
     escritor.writerow(linha_csv(linha))
     arquivo_jsonl.write(json_texto(linha) + "\n")

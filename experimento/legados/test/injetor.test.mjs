@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { analisarCampo, candidatos, D, ErroInjecao, injetar, sortear } from '../injetor.mjs';
 import { cenarioCompleto, REC } from './apoio.mjs';
 
+// Executa uma consulta SQLite em modo somente leitura.
 const ler = (caminho, sql, ...p) => { const db = new DatabaseSync(caminho, { readOnly: true }); try { return { ...db.prepare(sql).get(...p) }; } finally { db.close(); } };
 
 test('quantidade +1, lote com -x e validade +1 dia, afetando exatamente uma linha', async () => {
@@ -51,6 +52,7 @@ test('t0 é tomado depois do COMMIT, com relógio monotônico injetável', async
   try {
     let chamadas = 0;
     const r = injetar({ caminhoBanco: c.S2.caminho, sistema: 'S2', tipo: 'TRANSFERENCIA_ENVIO', campo: 'payload.validade', chave: { evento_id: 'almoxarifado-env1' },
+      // Confere a validade alterada antes de devolver o instante simulado.
       relogio: () => { chamadas++; // no instante do relógio a mudança já é visível a uma leitura nova
         assert.equal(ler(c.S2.caminho, 'SELECT validade FROM envio WHERE evento_id = ?', 'almoxarifado-env1').validade, '2027-02-23'); return 123n; } });
     assert.equal(chamadas, 1);

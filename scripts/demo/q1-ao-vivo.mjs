@@ -21,27 +21,33 @@ if (!values.dir) { console.error('Uso: q1-ao-vivo.mjs --dir <cópia dos SQLite> 
 const DIR = values.dir;
 
 const cor = process.stdout.isTTY && !process.env.NO_COLOR;
+// Cria um formatador com a cor indicada.
 const c = (codigo) => (texto) => (cor ? `\x1b[${codigo}m${texto}\x1b[0m` : String(texto));
 const verde = c(32); const vermelho = c(31); const amarelo = c(33); const azul = c(36); const negrito = c(1); const cinza = c(2);
+// Aguarda 1,2 s ou cede a execução no modo rápido.
 const pausa = () => new Promise((resolve) => setTimeout(resolve, values.rapido ? 0 : 1200));
 
 const api = clientes(Object.values(PERFIS).map((p) => p.identidade));
 const ledgers = Object.fromEntries(Object.values(PERFIS).map((p) => [p.sistema, ledgerDaApi(api[p.identidade])]));
+// Compara os eventos publicados na cópia com o ledger.
 const varrer = () => varrerBancos({ diretorio: DIR, ledgers });
 const ITENS = { DISPENSACAO: 'dispensacao_item', TRANSFERENCIA_ENVIO: 'envio_item', PERDA: 'perda_item' };
 
+// Conta os eventos, separa divergências e interrompe a execução se a leitura falhar.
 function contar(resultados) {
   const erros = resultados.filter((r) => !r.ok);
   if (erros.length) throw new Error(`O reconciliador não conseguiu consultar o ledger (${erros[0].erro ?? 'erro'}). A API está no ar?`);
   return { total: resultados.length, divergentes: resultados.filter((r) => r.divergente) };
 }
 
+// Formata uma linha com o resultado da comparação.
 function linhaResumo(rotulo, { total, divergentes }) {
   const n = divergentes.length;
   const parte = n === 0 ? verde('0 divergentes ✔') : vermelho(`${n} divergente${n > 1 ? 's' : ''}`);
   console.log(`   ${cinza(rotulo)} ${total} eventos conferidos · ${parte}`);
 }
 
+// Abre o banco para a operação e fecha a conexão ao terminar.
 function sqlite(caminho, corpo) {
   const db = new DatabaseSync(caminho);
   try { db.exec('PRAGMA busy_timeout = 5000;'); return corpo(db); } finally { db.close(); }
@@ -66,7 +72,7 @@ if (antes.divergentes.length) {
   console.log(cinza('   (cópia alinhada ao que foi publicado no ledger)'));
 }
 
-// Alvo: a dispensação publicada pelo S3 (como nas capturas do slide 19).
+// Alvo: a dispensação publicada pelo S3.
 const s3 = join(DIR, PERFIS.S3.arquivo);
 const alvo = sqlite(s3, (db) => db.prepare(`SELECT e.evento_id AS id FROM evento e JOIN publicacao p ON p.evento_id = e.evento_id
   WHERE e.tipo = 'DISPENSACAO' AND p.status = 'VALID' ORDER BY e.evento_id LIMIT 1`).get()?.id);
@@ -88,6 +94,7 @@ const depois = contar(await varrer());
 linhaResumo('depois da alteração:', depois);
 const a = depois.divergentes.find((r) => r.eventoId === alvo);
 if (!a) throw new Error('O reconciliador não acusou a alteração; algo está errado no ambiente.');
+// Marca o resultado de cada comparação.
 const marca = (igual) => (igual ? verde('✓') : vermelho('✗'));
 const difQtd = (a.projecao?.diferencas ?? []).find((d) => d.campo === 'quantidade');
 console.log(`   ${vermelho('⚠ ALERTA')}  legado ${negrito(a.sistema)} · evento ${azul(a.eventoId)}`);

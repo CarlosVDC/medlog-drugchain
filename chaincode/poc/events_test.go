@@ -10,7 +10,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
-// Os testes usam o cenário de referência da seção 6 de docs/eventos.md com
+// Os testes usam o cenário de referência com
 // dados sintéticos. Assinatura, endosso, MVCC, coleções e índices reais
 // dependem da verificação em rede.
 
@@ -44,6 +44,7 @@ type eventFixture struct {
 	txs  map[string]string // eventoId -> transação
 }
 
+// newEventFixture prepara o cenário de eventos com ledger simulado.
 func newEventFixture(t *testing.T) *eventFixture {
 	t.Helper()
 	ctx, base, identity := testCatalogContext()
@@ -58,11 +59,13 @@ func newEventFixture(t *testing.T) *eventFixture {
 	return f
 }
 
+// nextOp gera a próxima chave de operação do teste.
 func (f *eventFixture) nextOp() string {
 	f.n++
 	return fmt.Sprintf("%032x", f.n)
 }
 
+// catalog prepara os cadastros usados pelos eventos.
 func (f *eventFixture) catalog(method, id, payload string) {
 	f.t.Helper()
 	op := f.nextOp()
@@ -79,6 +82,7 @@ func (f *eventFixture) catalog(method, id, payload string) {
 	f.stub.commit()
 }
 
+// as troca a identidade do participante simulado.
 func (f *eventFixture) as(name string) {
 	p := profiles[name]
 	f.id.msp, f.id.id = p.msp, p.id
@@ -103,6 +107,7 @@ func (f *eventFixture) send(op, envelope string, nucleo, payload []byte, payload
 	return tx, err
 }
 
+// envelope monta o envelope do evento de teste.
 func (f *eventFixture) envelope(id, tipo, unidade string, refs ...string) map[string]any {
 	if refs == nil {
 		refs = []string{}
@@ -111,6 +116,7 @@ func (f *eventFixture) envelope(id, tipo, unidade string, refs ...string) map[st
 	return map[string]any{"eventoId": id, "tipo": tipo, "versao": 1, "sistemaOrigem": "compras", "dataEvento": when, "unidade": unidade, "referencias": refs, "responsavelDeclarado": "maria.compras"}
 }
 
+// mustJSON serializa o valor ou interrompe o teste.
 func mustJSON(v any) []byte {
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -131,15 +137,18 @@ func (f *eventFixture) recordWith(op string, env map[string]any, nucleo, payload
 	return tx, err
 }
 
+// record submete o evento ao contrato simulado.
 func (f *eventFixture) record(id, tipo, unidade string, refs []string, nucleo any) error {
 	return f.recordPayload(id, tipo, unidade, refs, nucleo, map[string]any{"origem": "teste", "id": id})
 }
 
+// recordPayload submete o evento com o conteúdo de origem informado.
 func (f *eventFixture) recordPayload(id, tipo, unidade string, refs []string, nucleo, payload any) error {
 	_, err := f.recordWith(f.nextOp(), f.envelope(id, tipo, unidade, refs...), nucleo, payload)
 	return err
 }
 
+// must interrompe o teste se o registro falhar.
 func (f *eventFixture) must(id, tipo, unidade string, refs []string, nucleo any) {
 	f.t.Helper()
 	if err := f.record(id, tipo, unidade, refs, nucleo); err != nil {
@@ -147,6 +156,7 @@ func (f *eventFixture) must(id, tipo, unidade string, refs []string, nucleo any)
 	}
 }
 
+// query executa uma consulta de teste ao contrato.
 func (f *eventFixture) query(result string, err error) map[string]any {
 	f.t.Helper()
 	if err != nil {
@@ -159,13 +169,15 @@ func (f *eventFixture) query(result string, err error) map[string]any {
 	return out
 }
 
+// items monta os itens do cenário de compra.
 func items(n ...any) map[string]any { return map[string]any{"itens": n} }
 
+// stockLine monta uma linha de estoque para o teste.
 func stockLine(q int) map[string]any {
 	return map[string]any{"medicamentoId": medicationID, "quantidade": q}
 }
 
-// purchaseChain executa as etapas 1–5 da seção 6.
+// purchaseChain simula a compra até o recebimento.
 func (f *eventFixture) purchaseChain() {
 	f.t.Helper()
 	f.as("finance")
@@ -183,11 +195,12 @@ func (f *eventFixture) purchaseChain() {
 	assertCode(f.t, err, "MEDLOG_BALANCE_EXCEEDED")
 }
 
+// receipt registra um recebimento no cenário.
 func receipt(lot, expiry string, boxes, perBox int) map[string]any {
 	return map[string]any{"medicamentoId": medicationID, "lote": lot, "fabricante": "Laboratório Sintético", "validade": expiry, "quantidadeEmbalagens": boxes, "unidadesPorEmbalagem": perBox, "quantidade": boxes * perBox}
 }
 
-// stockChain executa as etapas 6–9 e devolve o instante entre a confirmação e
+// stockChain simula as movimentações de estoque e devolve o instante entre a confirmação e
 // a primeira dispensação.
 func (f *eventFixture) stockChain() string {
 	f.t.Helper()
@@ -205,6 +218,7 @@ func (f *eventFixture) stockChain() string {
 	return between
 }
 
+// publicItems prepara os itens públicos do cenário.
 func publicItems(t *testing.T, f *eventFixture, id string) []PublicItem {
 	t.Helper()
 	var rec EventRecord
@@ -214,6 +228,7 @@ func publicItems(t *testing.T, f *eventFixture, id string) []PublicItem {
 	return rec.NucleoPublico.Itens
 }
 
+// TestEventReferenceScenario exercita a sequência de eventos de referência.
 func TestEventReferenceScenario(t *testing.T) {
 	f := newEventFixture(t)
 	f.purchaseChain()
@@ -334,6 +349,7 @@ func TestEventReferenceScenario(t *testing.T) {
 	}
 }
 
+// assertPosition compara a posição de estoque com o saldo esperado.
 func assertPosition(t *testing.T, position map[string]any, want map[string]float64) {
 	t.Helper()
 	got := map[string]float64{}
@@ -346,6 +362,7 @@ func assertPosition(t *testing.T, position map[string]any, want map[string]float
 	}
 }
 
+// TestEventTraceFromReceiptToDispensation confere o rastreio entre entrada e dispensação.
 func TestEventTraceFromReceiptToDispensation(t *testing.T) {
 	f := newEventFixture(t)
 	f.purchaseChain()
@@ -395,6 +412,7 @@ func TestEventTraceFromReceiptToDispensation(t *testing.T) {
 	}
 }
 
+// TestEventPurchaseVisibilityForOrg2 testa a visibilidade das compras para a segunda organização.
 func TestEventPurchaseVisibilityForOrg2(t *testing.T) {
 	f := newEventFixture(t)
 	f.purchaseChain()
@@ -434,6 +452,7 @@ func TestEventPurchaseVisibilityForOrg2(t *testing.T) {
 	}
 }
 
+// TestEventValidationAndAuthorization verifica recusas por dados ou permissões inválidos.
 func TestEventValidationAndAuthorization(t *testing.T) {
 	f := newEventFixture(t)
 	f.purchaseChain()
@@ -550,6 +569,7 @@ func TestEventValidationAndAuthorization(t *testing.T) {
 	}
 }
 
+// TestEventQueryValuesAreNotSelectors confere que valores de filtro não viram operadores de consulta.
 func TestEventQueryValuesAreNotSelectors(t *testing.T) {
 	f := newEventFixture(t)
 	f.as("ubsA")
@@ -570,6 +590,7 @@ func TestEventQueryValuesAreNotSelectors(t *testing.T) {
 	}
 }
 
+// TestEventIdempotency verifica repetições idênticas e conflitantes.
 func TestEventIdempotency(t *testing.T) {
 	f := newEventFixture(t)
 	f.as("finance")
@@ -600,6 +621,7 @@ func TestEventIdempotency(t *testing.T) {
 	}
 }
 
+// TestEventExpiredLossUsesExpiredStock confere a baixa de estoque vencido por perda de validade.
 func TestEventExpiredLossUsesExpiredStock(t *testing.T) {
 	f := newEventFixture(t)
 	f.purchaseChain()
@@ -615,8 +637,7 @@ func TestEventExpiredLossUsesExpiredStock(t *testing.T) {
 	}
 }
 
-// Os métodos anteriores continuam com o mesmo fluxo após a extração das
-// funções internas compartilhadas com os eventos.
+// TestLegacyLogisticsMethodsStillWork confere as movimentações feitas pelos métodos originais do contrato.
 func TestLegacyLogisticsMethodsStillWork(t *testing.T) {
 	f := newEventFixture(t)
 	c := &Contract{}
@@ -668,8 +689,7 @@ func TestLegacyLogisticsMethodsStillWork(t *testing.T) {
 	}
 }
 
-// Um evento com mais filhos que o limite devolve o rastreio parcial com
-// truncado:true, em vez de recusar a consulta inteira.
+// TestEventTraceTruncatesManyChildren verifica o aviso de truncamento quando há filhos em excesso.
 func TestEventTraceTruncatesManyChildren(t *testing.T) {
 	f := newEventFixture(t)
 	f.purchaseChain()
@@ -684,8 +704,7 @@ func TestEventTraceTruncatesManyChildren(t *testing.T) {
 	}
 }
 
-// Os métodos antigos não movimentam estoque criado por eventos; do contrário a
-// posição reconstruída pelos eventos deixaria de bater com stock:<unidade>.
+// TestLegacyMethodsRejectEventStock confere a recusa de movimentar estoque de eventos pelos métodos antigos.
 func TestLegacyMethodsRejectEventStock(t *testing.T) {
 	f := newEventFixture(t)
 	f.purchaseChain()

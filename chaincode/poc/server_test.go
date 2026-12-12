@@ -9,6 +9,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
+// TestServerModeRequiresAllTLSInputs confere a exigência de todos os arquivos TLS.
 func TestServerModeRequiresAllTLSInputs(t *testing.T) {
 	vars := []string{"CHAINCODE_ID", "CHAINCODE_TLS_CERT_FILE", "CHAINCODE_TLS_KEY_FILE", "CHAINCODE_TLS_CLIENT_CA_FILE"}
 	for _, missing := range vars {
@@ -30,10 +31,11 @@ func TestServerModeRequiresAllTLSInputs(t *testing.T) {
 	}
 }
 
+// TestServerModePreservesMandatoryMutualTLS verifica a autenticação mútua obrigatória no servidor.
 func TestServerModePreservesMandatoryMutualTLS(t *testing.T) {
 	t.Setenv("CHAINCODE_SERVER_ADDRESS", ":9999")
 	t.Setenv("CHAINCODE_ID", "fixture-package-id")
-	t.Setenv("CHAINCODE_TLS_DISABLED", "true") // Unsupported; must not disable our policy.
+	t.Setenv("CHAINCODE_TLS_DISABLED", "true") // Esta opção não tem suporte e não pode desativar a exigência de TLS.
 	values := map[string]string{
 		"CHAINCODE_TLS_CERT_FILE":      "server certificate fixture",
 		"CHAINCODE_TLS_KEY_FILE":       "server key fixture",
@@ -57,12 +59,13 @@ func TestServerModePreservesMandatoryMutualTLS(t *testing.T) {
 		string(server.TLSProps.ClientCACerts) != values["CHAINCODE_TLS_CLIENT_CA_FILE"] {
 		t.Fatal("server lost contract identity or mandatory TLS material")
 	}
-	// The shim must reject malformed material before opening a listening socket.
+	// O adaptador deve rejeitar certificados e chaves inválidos antes de abrir a porta.
 	if err := server.Start(); err == nil {
 		t.Fatal("malformed TLS unexpectedly accepted")
 	}
 }
 
+// TestNoServerAddressPreservesPeerLaunchedMode confere a inicialização pelo peer sem endereço de servidor.
 func TestNoServerAddressPreservesPeerLaunchedMode(t *testing.T) {
 	t.Setenv("CHAINCODE_SERVER_ADDRESS", "")
 	server, err := configuredChaincodeServer(&contractapi.ContractChaincode{})

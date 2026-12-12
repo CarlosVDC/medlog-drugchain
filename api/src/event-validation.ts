@@ -2,7 +2,7 @@ import { CanonicalJsonError, canonicalize, sha256Hex } from './canonical-json.js
 import { ApiError } from './errors.js';
 import { invalid, pagination, resourceId, type Pagination } from './validation.js';
 
-/** Tipos do núcleo v1 (docs/eventos.md, seção 3). As regras de cada tipo pertencem ao chaincode. */
+/** Tipos do núcleo v1. As regras de cada tipo pertencem ao chaincode. */
 export const eventTypes = ['REQUISICAO', 'PROCESSO_COMPRA', 'EMPENHO', 'RECEBIMENTO', 'TRANSFERENCIA_ENVIO',
   'TRANSFERENCIA_CONFIRMACAO', 'DISPENSACAO', 'PERDA', 'CORRECAO'] as const;
 export type EventType = typeof eventTypes[number];
@@ -53,11 +53,13 @@ export interface EventFilter {
   ate?: string;
 }
 
+// Valida o formato do identificador de evento.
 export function eventId(value: unknown): string {
   if (typeof value !== 'string' || !eventIdPattern.test(value)) return invalid();
   return value;
 }
 
+// Confere o formato do CPF do paciente.
 export function patientCpf(value: unknown): string {
   if (typeof value !== 'string' || !cpfPattern.test(value)) return invalid();
   return value;
@@ -75,27 +77,31 @@ export function rfc3339(value: unknown): string {
   return value;
 }
 
+// Exige texto dentro dos limites aceitos.
 function text(value: unknown, max: number): string {
   if (typeof value !== 'string' || value.length < 1 || [...value].length > max || value.trim() !== value || /\p{Cc}|[\uD800-\uDFFF]/u.test(value)) return invalid();
   return value;
 }
 
+// Exige um objeto JSON e rejeita listas e valores nulos.
 function jsonObject(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid();
   return value as Record<string, unknown>;
 }
 
+// Converte o valor em JSON canônico ou sinaliza entrada inválida.
 function canonical(value: unknown): string {
   try { return canonicalize(value); }
   catch (error) { if (error instanceof CanonicalJsonError) return invalid(); throw error; }
 }
 
+// Confere as chaves permitidas e obrigatórias.
 function exactKeys(input: Record<string, unknown>, required: string[], optional: string[] = []): void {
   const allowed = [...required, ...optional];
   if (Object.keys(input).some((key) => !allowed.includes(key)) || required.some((key) => !Object.hasOwn(input, key))) invalid();
 }
 
-/** Valida somente o formato do envelope (seção 1.1); unicidade, cadastro e regras ficam no chaincode. */
+/** Valida somente o formato do envelope; unicidade, cadastro e regras ficam no chaincode. */
 export function envelope(value: unknown): Envelope {
   const input = jsonObject(value);
   exactKeys(input, envelopeFields.slice(0, 6), envelopeFields.slice(6));
@@ -112,6 +118,7 @@ export function envelope(value: unknown): Envelope {
   return result;
 }
 
+// Canonicaliza o objeto e rejeita conteúdo acima de 12 KiB.
 function canonicalPayload(value: unknown): string {
   const payload = canonical(jsonObject(value));
   if (Buffer.byteLength(payload, 'utf8') > MAX_PAYLOAD_BYTES) throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Payload canônico excede 12 KiB.');
@@ -141,6 +148,7 @@ export function verifyInput(body: unknown): VerifyInput {
   return result;
 }
 
+// Lê um parâmetro opcional e rejeita repetições.
 function single(search: URLSearchParams, key: string): string | undefined {
   const values = search.getAll(key);
   if (values.length > 1) return invalid();
@@ -179,19 +187,19 @@ export function positionQuery(search: URLSearchParams): string {
   return rfc3339(single(search, 'at'));
 }
 
+// Rejeita parâmetros em rotas sem filtros.
 export function noQuery(search: URLSearchParams): void {
   if ([...search.keys()].length > 0) invalid();
 }
 
-/**
- * Pré-validação do corpo das rotas de eventos, antes de JSON.parse: UTF-8 estrito, JSON bem formado,
- * sem chaves duplicadas em nenhum nível (JSON.parse ficaria com a última) e profundidade limitada.
- */
+// Verifica UTF-8, sintaxe, profundidade e chaves repetidas antes de converter o JSON.
 export function verifyEventJson(buffer: Buffer): void {
   let source: string;
   try { source = new TextDecoder('utf-8', { fatal: true }).decode(buffer); } catch { return invalid(); }
   let position = 0;
+  // Avança pelos espaços em branco do JSON.
   const whitespace = () => { while (/[ \t\r\n]/.test(source[position] ?? '\0')) position++; };
+  // Consome o trecho que corresponde ao padrão ou rejeita a entrada.
   const token = (pattern: RegExp): string => {
     pattern.lastIndex = position;
     const match = pattern.exec(source);
@@ -202,6 +210,7 @@ export function verifyEventJson(buffer: Buffer): void {
   const stringToken = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
   const numberToken = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
   const literalToken = /true|false|null/y;
+  // Percorre um valor JSON e valida o aninhamento antes da conversão.
   const value = (depth: number): void => {
     if (depth > 64) return invalid();
     whitespace();

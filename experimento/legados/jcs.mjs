@@ -18,12 +18,7 @@ export function sha256Texto(texto) {
   return sha256Hex(texto);
 }
 
-/**
- * Serializa um valor JSON com as chaves de cada objeto em ordem inversa e espaçamento
- * diferente do padrão (indentação de três espaços e espaço antes dos dois-pontos).
- * Tipos, ordem dos arrays e valores são preservados. Serve aos controles `<ID>-V`:
- * o texto difere, mas a canonicalização deve produzir os mesmos bytes.
- */
+// Varia a ordem das chaves e o espaçamento sem mudar o valor JSON do controle.
 export function serializarInvertido(valor, nivel = 0) {
   const recuo = '   '.repeat(nivel + 1);
   const fecho = '   '.repeat(nivel);

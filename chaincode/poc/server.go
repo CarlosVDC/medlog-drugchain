@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -9,7 +8,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
-// startChaincode supports the peer-launched process and the official external server.
+// startChaincode inicia o contrato pelo peer ou como servidor externo.
 func startChaincode(cc *contractapi.ContractChaincode) error {
 	server, err := configuredChaincodeServer(cc)
 	if err != nil {
@@ -21,8 +20,7 @@ func startChaincode(cc *contractapi.ContractChaincode) error {
 	return cc.Start()
 }
 
-// configuredChaincodeServer never falls back to plaintext when server mode is selected.
-// ChaincodeServer.Start validates the PEM key pair and client CA before listening.
+// configuredChaincodeServer exige autenticação TLS mútua no modo servidor externo.
 func configuredChaincodeServer(cc shim.Chaincode) (*shim.ChaincodeServer, error) {
 	address := os.Getenv("CHAINCODE_SERVER_ADDRESS")
 	if address == "" {
@@ -52,6 +50,7 @@ func configuredChaincodeServer(cc shim.Chaincode) (*shim.ChaincodeServer, error)
 	}, nil
 }
 
+// requiredTLSFile carrega o arquivo TLS obrigatório ou devolve erro.
 func requiredTLSFile(name string) ([]byte, error) {
 	path := os.Getenv(name)
 	if path == "" {

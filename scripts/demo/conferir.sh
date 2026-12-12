@@ -16,6 +16,7 @@ case "${1:-}" in
 esac
 
 problemas=0
+# Registra a falha e incrementa a contagem de problemas.
 ruim() { falha "$1"; problemas=$((problemas + 1)); }
 
 printf '%sMedLog · conferência da demonstração ao vivo%s\n\n' "$NEGRITO" "$FIM"

@@ -10,7 +10,7 @@ test('reexporta exatamente as funções da API (mesma referência)', () => {
 });
 
 test('vetores do RFC 8785: números, escapes e ordenação por unidades UTF-16', () => {
-  // RFC 8785, seção 3.2.2.3 (valores numéricos) e exemplo da seção 3.2.3 (ordenação).
+  // Vetores da RFC 8785 para números e ordenação de chaves.
   const numeros = [[333333333.33333329, '333333333.3333333'], [1e30, '1e+30'], [4.50, '4.5'], [2e-3, '0.002'], [0.000000000000000000000000001, '1e-27'], [-0, '0'], [1e21, '1e+21'], [100, '100']];
   for (const [valor, esperado] of numeros) assert.equal(canonicalize(valor), esperado);
   assert.equal(canonicalize({ '€': 'Euro Sign', '\r': 'Carriage Return', 'דּ': 'Hebrew Letter Dalet With Dagesh', '1': 'One', '\ud83d\ude00': 'Emoji: Grinning Face', '\u0080': 'Control', '\u00f6': 'Latin Small Letter O With Diaeresis' }),

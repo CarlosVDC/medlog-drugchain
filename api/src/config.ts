@@ -21,6 +21,7 @@ export interface AppConfig {
   identities: OperatorConfig[];
 }
 
+// Verifica se o arquivo tem acesso restrito.
 export async function assertPrivateFile(path: string): Promise<void> {
   const info = await stat(path);
   if (!info.isFile() || (info.mode & 0o077) !== 0 || info.uid !== process.getuid?.()) {
@@ -28,6 +29,7 @@ export async function assertPrivateFile(path: string): Promise<void> {
   }
 }
 
+// Carrega e valida as opções de execução da API.
 export async function loadConfig(path: string): Promise<AppConfig> {
   await assertPrivateFile(path);
   const config = JSON.parse(await readFile(path, 'utf8')) as AppConfig;

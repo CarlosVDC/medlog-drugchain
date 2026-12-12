@@ -35,7 +35,9 @@ const ITEM_KIND = { REQUISICAO: 'req', PROCESSO_COMPRA: 'proc', EMPENHO: 'emp', 
 let screen = null; let sending = false; let allowAll = false; let lastTipo = ''; let previewTicket = 0; let previewTimer = 0;
 let receiptOperation = null; let lastBody = null; const suggestionCache = new Map();
 
+// Escolhe o primeiro tipo permitido ou usa correção como alternativa.
 const firstAllowed = () => TYPE_IDS.find(profileAllows) ?? 'CORRECAO';
+// Obtém a unidade da sessão ou devolve texto vazio.
 const unit = () => state.session?.unidade ?? '';
 const PURCHASE_TYPES = new Set(['REQUISICAO', 'PROCESSO_COMPRA', 'EMPENHO']);
 /** Unidade do perfil é almoxarifado? Usa o cadastro quando carregado; senão, o ID convencional. */
@@ -55,6 +57,7 @@ function newEventId(tipo) {
   return `${prefix}-${slug}-${day}-${opaqueId().slice(0, 6)}`;
 }
 
+// Prepara a tela de registro de eventos.
 export function mountForm(main, params) {
   const requested = params.get('tipo');
   const tipo = TYPE_IDS.includes(requested) ? requested : (lastTipo && (allowAll || profileAllows(lastTipo)) ? lastTipo : firstAllowed());
@@ -70,6 +73,7 @@ export function mountForm(main, params) {
   screen.addEventListener('click', onClick);
   screen.addEventListener('submit', onSubmit);
 }
+// Sincroniza o formulário com os dados da interface.
 export function updateForm() {
   if (!screen?.isConnected) return;
   if (receiptOperation) {
@@ -82,6 +86,7 @@ export function updateForm() {
 }
 
 // ---------- Montagem do formulário ----------
+// Agrupa os tipos de evento e indica as permissões do perfil.
 function typePicker(tipo) {
   return EVENT_GROUPS.map(([group, title, note]) => {
     const cards = TYPE_IDS.filter(id => EVENT_TYPES[id].group === group).map(id => {
@@ -92,9 +97,11 @@ function typePicker(tipo) {
     return `<div class="type-group"><div class="type-group-title"><strong>${e(title)}</strong><small>${e(note)}</small></div><div class="type-grid">${cards}</div></div>`;
   }).join('');
 }
+// Monta uma etapa numerada do formulário.
 function step(number, title, description, body, id = '') {
   return `<section class="panel compose-step" ${id ? `id="${id}"` : ''} aria-labelledby="step-${number}"><div class="step-header"><span class="step-number" aria-hidden="true">${number}</span><div><h2 id="step-${number}">${e(title)}</h2><p>${e(description)}</p></div></div><div class="step-body">${body}</div></section>`;
 }
+// Desenha o formulário para o tipo selecionado.
 function renderComposer(tipo, refPrefill) {
   const area = screen.querySelector('#compose-area');
   const origin = defaultOrigin(tipo);
@@ -116,6 +123,7 @@ function renderComposer(tipo, refPrefill) {
   renderReferences(tipo, refPrefill);
   schedulePreview(0);
 }
+// Explica qual evento deve ser referenciado.
 function referenceDescription(tipo) {
   const refs = EVENT_TYPES[tipo].refs;
   if (refs.max === 0) return 'Este tipo não cita eventos anteriores.';
@@ -126,6 +134,7 @@ function referenceDescription(tipo) {
 }
 
 // ---------- Referências ----------
+// Carrega as referências sugeridas para o tipo de evento.
 async function renderReferences(tipo, prefill) {
   const slot = screen.querySelector('#ref-slot');
   const refs = EVENT_TYPES[tipo].refs;
@@ -147,11 +156,13 @@ async function renderReferences(tipo, prefill) {
   }
   schedulePreview(0);
 }
+// Recupera a lista em cache para as sugestões.
 async function cachedList(filter) {
   const key = JSON.stringify(filter);
   if (!suggestionCache.has(key)) suggestionCache.set(key, listEvents({ pageSize: 50, ...filter }).then(result => (Array.isArray(result?.items) ? result.items : []).filter(item => item && item.eventoId)));
   try { return await suggestionCache.get(key); } catch (error) { suggestionCache.delete(key); throw error; }
 }
+// Monta sugestões de eventos para os campos de referência.
 async function referenceSuggestions(tipo) {
   const refs = EVENT_TYPES[tipo].refs;
   if (tipo === 'TRANSFERENCIA_CONFIRMACAO') {
@@ -164,20 +175,26 @@ async function referenceSuggestions(tipo) {
 }
 
 // ---------- Núcleo ----------
+// Monta o campo de medicamento, número ou texto.
 function fieldInput(name, label, kind, value = '') {
   if (kind === 'med') return `<label class="form-field">${e(label)}<select data-field="${name}" data-medication-options>${medicationOptions(value)}</select></label>`;
   const numeric = kind === 'int';
   return `<label class="form-field">${e(label)}<input data-field="${name}" ${numeric ? 'inputmode="numeric" pattern="[0-9]*"' : ''} maxlength="${numeric ? 10 : 64}" value="${e(value)}" autocomplete="off" spellcheck="false"></label>`;
 }
+// Cria uma linha editável de medicamento.
 function itemRow(kind, values = {}) {
   return `<div class="item-row kind-${kind}">${ITEM_FIELDS[kind].map(([name, label, type]) => fieldInput(name, label, type, values[name] ?? '')).join('')}<button type="button" class="icon-button remove-item" data-action="remove-item" aria-label="Remover item">${icon('trash')}</button></div>`;
 }
+// Agrupa os itens e os controles de edição.
 function itemsBlock(kind, help, extra = '') {
   return `<div class="items-block"><div class="items-header"><strong>Itens</strong><small>${e(help)}</small></div><div class="item-list" data-kind="${kind}">${itemRow(kind)}</div><div class="items-actions"><button type="button" class="button small secondary" data-action="add-item">${icon('plus')}Adicionar item</button>${extra}</div></div>`;
 }
+// Monta um seletor com a opção atual marcada.
 const select = (name, label, options, selected = '') => `<label class="form-field">${e(label)}<select name="${name}">${options.map(([value, text]) => `<option value="${e(value)}" ${value === selected ? 'selected' : ''}>${e(text)}</option>`).join('')}</select></label>`;
+// Monta um campo de entrada com atributos e orientação opcional.
 const input = (name, label, attrs = '', hint = '') => `<label class="form-field">${e(label)}<input name="${name}" autocomplete="off" spellcheck="false" ${attrs}>${hint ? `<small class="field-hint">${e(hint)}</small>` : ''}</label>`;
 const outHelp = 'Lote e recebimento são filtros opcionais; sem eles, o contrato escolhe os lotes que vencem primeiro.';
+// Gera os campos do núcleo conforme o tipo de evento.
 function nucleoMarkup(tipo) {
   switch (tipo) {
     case 'REQUISICAO': return itemsBlock('req', 'Quantidades na unidade de estoque do medicamento; um medicamento por linha.');
@@ -192,17 +209,21 @@ function nucleoMarkup(tipo) {
     default: return '';
   }
 }
+// Atualiza as linhas de itens do formulário.
 function changeRow(values = {}) {
   return `<div class="item-row kind-change"><label class="form-field">Campo<input data-field="campo" maxlength="80" placeholder="Ex.: payload.posologia" value="${e(values.campo ?? '')}" autocomplete="off" spellcheck="false"></label><label class="form-field">Antes<input data-field="de" maxlength="200" placeholder="Ex.: 8/8h" value="${e(values.de ?? '')}" autocomplete="off"></label><label class="form-field">Depois<input data-field="para" maxlength="200" placeholder="Ex.: 6/6h" value="${e(values.para ?? '')}" autocomplete="off"></label><button type="button" class="icon-button remove-item" data-action="remove-item" aria-label="Remover alteração">${icon('trash')}</button></div>`;
 }
 
 // ---------- Coleta e validação ----------
+// Lê o campo do formulário ou devolve texto vazio.
 const value = name => screen.querySelector(`#event-form [name="${name}"]`)?.value ?? '';
+// Converte o campo em inteiro e registra erros de validação.
 function intValue(raw, label, errors, { min = 1, max = 1e9 } = {}) {
   const text = String(raw ?? '').trim();
   if (!/^[0-9]{1,10}$/.test(text) || Number(text) < min || Number(text) > max) { errors.push(`${label}: informe um número inteiro entre ${min} e ${new Intl.NumberFormat('pt-BR').format(max)}.`); return text === '' ? null : Number(text); }
   return Number(text);
 }
+// Coleta os valores das linhas de medicamentos.
 function rowValues(kind, errors) {
   const rows = [...screen.querySelectorAll(`.item-list[data-kind="${kind}"] .item-row`)];
   if (!rows.length) errors.push('Inclua pelo menos um item.');
@@ -222,7 +243,9 @@ function rowValues(kind, errors) {
     return item;
   });
 }
+// Interpreta JSON ou preserva o texto sem espaços nas pontas.
 function parseLoose(text) { const trimmed = text.trim(); try { return JSON.parse(trimmed); } catch { return trimmed; } }
+// Coleta e valida os vínculos exigidos pelo tipo de evento.
 function references(tipo, errors) {
   const refs = EVENT_TYPES[tipo].refs;
   if (refs.max === 0) return [];
@@ -234,6 +257,7 @@ function references(tipo, errors) {
   if (list.length > refs.max) errors.push(refs.max === 1 ? 'Este tipo aceita só uma referência.' : `No máximo ${refs.max} referências.`);
   return list;
 }
+// Reúne os campos e as falhas de validação do evento.
 function collect() {
   const errors = [];
   const tipo = screen.querySelector('#event-form [name="tipo"]:checked')?.value || lastTipo;
@@ -289,7 +313,9 @@ function collect() {
 }
 
 // ---------- Prévia ----------
+// Reagenda a atualização da prévia.
 function schedulePreview(delay = 160) { clearTimeout(previewTimer); previewTimer = setTimeout(updatePreview, delay); }
+// Atualiza a prévia do conteúdo a publicar.
 async function updatePreview() {
   if (!screen?.isConnected || receiptOperation) return;
   const { body, errors, payloadError } = collect();
@@ -314,18 +340,21 @@ async function updatePreview() {
 }
 
 // ---------- Interação ----------
+// Marca edições manuais e agenda a prévia.
 function onInput(event) {
   const target = event.target;
   if (target.name === 'eventoId' || target.name === 'sistemaOrigem') target.dataset.auto = '0';
   if (target.name === 'payload') target.dataset.edited = '1';
   schedulePreview();
 }
+// Processa alterações nos campos do evento.
 function onChange(event) {
   const target = event.target;
   if (target.name === 'allowAll') { allowAll = target.checked; for (const radio of screen.querySelectorAll('[name="tipo"]')) radio.disabled = !allowAll && !profileAllows(radio.value); return; }
   if (target.name === 'tipo') { switchType(target.value); return; }
   schedulePreview(0);
 }
+// Adapta o formulário ao novo tipo de evento.
 function switchType(tipo) {
   lastTipo = tipo;
   const id = screen.querySelector('[name="eventoId"]'); const origin = screen.querySelector('[name="sistemaOrigem"]');
@@ -341,6 +370,7 @@ function switchType(tipo) {
   history.replaceState(null, '', '#registrar-evento?tipo=' + tipo);
   schedulePreview(0);
 }
+// Encaminha os cliques aos controles de edição.
 async function onClick(event) {
   const button = event.target.closest('button[data-action]');
   if (!button) return;
@@ -398,6 +428,7 @@ async function fillFromReference(button) {
   finally { if (button.isConnected) button.disabled = false; }
 }
 
+// Valida e publica o evento preenchido.
 async function onSubmit(event) {
   event.preventDefault();
   if (sending) return;
@@ -440,6 +471,7 @@ async function onSubmit(event) {
     } else showReceipt(operationId);
   } finally { sending = false; }
 }
+// Exibe o comprovante da operação.
 function showReceipt(operationId) {
   receiptOperation = operationId;
   const operation = state.operations.find(item => item.operationId === operationId);

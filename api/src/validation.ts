@@ -4,6 +4,7 @@ export type ResourceType = 'medication' | 'unit';
 export interface CatalogInput { id: string; payload: Record<string, string> }
 export const catalogFields = { medication: ['name', 'activeIngredient', 'strength', 'dosageForm', 'unit'], unit: ['name', 'type', 'mspId'] } as const;
 export interface Pagination { pageSize: number; bookmark: string }
+// Valida o tamanho da página e o marcador de continuação.
 export function pagination(search: URLSearchParams): Pagination {
   if ([...search.keys()].some((key) => !['pageSize', 'bookmark'].includes(key)) || search.getAll('pageSize').length > 1 || search.getAll('bookmark').length > 1) return invalid();
   const rawSize = search.get('pageSize') ?? '20';
@@ -12,19 +13,24 @@ export function pagination(search: URLSearchParams): Pagination {
   if (Buffer.byteLength(bookmark, 'utf8') > 2048 || /\p{Cc}|[\uD800-\uDFFF]/u.test(bookmark)) return invalid();
   return { pageSize: Number(rawSize), bookmark };
 }
+// Sinaliza entrada inválida com o erro padrão da API.
 export function invalid(): never { throw new ApiError(400, 'VALIDATION_ERROR', 'Campos ausentes, desconhecidos ou inválidos.'); }
+// Valida a chave de idempotência.
 export function operationId(value: unknown): string {
   if (typeof value !== 'string' || !/^[a-f0-9]{32}$/.test(value)) return invalid();
   return value;
 }
+// Confere o identificador do cadastro.
 export function resourceId(type: ResourceType, value: unknown): string {
   if (typeof value !== 'string' || !(type === 'medication' ? /^[a-f0-9]{32}$/ : /^[A-Z][A-Z0-9-]{1,31}$/).test(value)) return invalid();
   return value;
 }
+// Valida um campo textual do cadastro.
 function stringValue(value: unknown, max: number): string {
   if (typeof value !== 'string' || value.length < 1 || [...value].length > max || value.trim() !== value || /\p{Cc}|[\uD800-\uDFFF]/u.test(value)) return invalid();
   return value;
 }
+// Valida os campos conforme o tipo de cadastro.
 export function catalogInput(type: ResourceType, body: unknown): CatalogInput {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid();
   const input = body as Record<string, unknown>;
@@ -44,7 +50,9 @@ export function verifyCatalogJson(buffer: Buffer): void {
   let source: string;
   try { source = new TextDecoder('utf-8', { fatal: true }).decode(buffer); } catch { return invalid(); }
   let position = 0;
+  // Avança pelos espaços em branco do JSON.
   const whitespace = () => { while (/[ \t\r\n]/.test(source[position] ?? '\0')) position++; };
+  // Decodifica o próximo texto JSON ou rejeita a entrada.
   const string = () => {
     const token = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"/y;
     token.lastIndex = position;

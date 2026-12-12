@@ -17,15 +17,18 @@ CENARIOS = {c.id: c for c in catalogo()}
 
 
 def fixture(cenario):
+    """Monta os dados de teste de uma ocorrência."""
     return Fixture("teste", 1, 20261005, CENARIOS[cenario], INICIO)
 
 
 def estoque_total(estado, unidade):
+    """Soma as quantidades em estoque do cenário."""
     return sum(item["available"] for item in estado["estoque"][unidade].values())
 
 
 class GeradorTest(unittest.TestCase):
     def test_plano_reproduzivel_e_pareado(self):
+        """Confere a reprodução do plano e o pareamento dos controles."""
         previsto = list(plano(30))
         self.assertEqual(len(previsto), 55 * 30)
         self.assertEqual({c.id for r, s, o, c in previsto if r == 1}, set(CENARIOS))
@@ -60,6 +63,7 @@ class GeradorTest(unittest.TestCase):
                 chaves.add(ev.chave)
 
     def test_q2_oraculos_e_precondicoes(self):
+        """Confere as condições iniciais e as previsões dos cenários de estoque."""
         esperados = [
             (409, "INSUFFICIENT_STOCK"), (409, "INSUFFICIENT_STOCK"),
             (422, "REFERENCE_INVALID"), (409, "BALANCE_EXCEEDED"),
@@ -101,6 +105,7 @@ class GeradorTest(unittest.TestCase):
         self.assertEqual(f.alvo.corpo["nucleo"]["itens"][0]["quantidade"], 3 * f.q + 1)
 
     def test_q3_matriz_autoria_e_unidade(self):
+        """Testa as combinações de autoria e unidade."""
         for i, permitido in enumerate([1, 1, 1, 1, 2, 2, 3, 2, None, None], 1):
             for sistema in (1, 2, 3):
                 c = CENARIOS[f"Q3-C{i:02}-S{sistema}"]
@@ -120,6 +125,7 @@ class GeradorTest(unittest.TestCase):
             self.assertEqual((alvo.identidade, alvo.corpo["envelope"]["sistemaOrigem"]), (ESTOQUE, "compras"))
 
     def test_publicacao_rele_de_sqlite_por_sistema(self):
+        """Confere a releitura do banco de cada sistema antes da publicação."""
         with tempfile.TemporaryDirectory() as tmp:
             origens = Origens(Path(tmp))
             f = fixture("Q2-C01")
@@ -130,6 +136,7 @@ class GeradorTest(unittest.TestCase):
 
 class OraculosTest(unittest.TestCase):
     def test_recusa_exata_ausencia_preservacao_e_sonda(self):
+        """Verifica recusa, ausência do evento e preservação do estado com sonda."""
         c = CENARIOS["Q2-C06"]
         r = Resposta(403, {"error": {"code": "FORBIDDEN"}})
         self.assertEqual(classificar(c, r, True, True, False)[:2], ("conforme", True))
@@ -138,6 +145,7 @@ class OraculosTest(unittest.TestCase):
         self.assertEqual(classificar(c, r, True, True, False, None)[:2], ("inconclusivo", None))
 
     def test_contraexemplos_inconclusivos_e_controles(self):
+        """Testa a distinção entre contraexemplos, resultados inconclusivos e controles."""
         c = CENARIOS["Q2-C06"]
         v = CENARIOS[c.controle]
         proibido = Resposta(403, {"error": {"code": "FORBIDDEN"}})
@@ -152,6 +160,7 @@ class OraculosTest(unittest.TestCase):
             self.assertEqual(classificar(c, r, True, True, False)[:2], ("inconclusivo", None))
 
     def test_recibo_e_autor_precisam_corresponder(self):
+        """Rejeita divergências no recibo e na autoria."""
         ev = fixture("Q3-A01").alvo
         autores = {ESTOQUE: {"mspId": "Org1MSP", "id": "autor-s2"}}
         registro = dict(ev.corpo["envelope"], author=autores[ESTOQUE], transactionId="tx123")
@@ -162,6 +171,7 @@ class OraculosTest(unittest.TestCase):
         self.assertFalse(confere_registro(ev, registro, Resposta(201, dict(resp.corpo, replayed=True)), autores))
 
     def test_runner_preserva_o_estado_da_observacao_antes_da_sonda(self):
+        """Confere que a sonda não altera a observação anterior."""
         f = fixture("Q2-C06")
         estado = Estado(f, [f.sonda])
         antes = estado.esperado(f.preparo)
@@ -172,6 +182,7 @@ class OraculosTest(unittest.TestCase):
         ordem = []
 
         def publicar(_api, _origens, ev, ao_enviar=None):
+            """Simula o envio durante o teste da execução."""
             ordem.append(("publicar", ev.id))
             if ao_enviar:
                 ao_enviar(True)
@@ -188,6 +199,7 @@ class OraculosTest(unittest.TestCase):
             return res, res
 
         def ler_registro(_api, ev, conferir_ausencia=False):
+            """Simula a leitura de um evento registrado."""
             ordem.append(("ler", ev.id))
             return registros.get(ev.id)
 
@@ -207,6 +219,7 @@ class OraculosTest(unittest.TestCase):
                         ordem.index(("publicar", f.sonda.id)))
 
     def test_aguarda_envio_aparecer_no_peer_da_ubs(self):
+        """Confere a espera pela visibilidade da remessa na unidade."""
         ev = fixture("Q3-A01").alvo
         api = Mock()
         api.pedir.side_effect = [
@@ -220,6 +233,7 @@ class OraculosTest(unittest.TestCase):
                          [("ubs-a", "GET", f"/v1/events/{ev.id}")] * 2)
 
     def test_reconciliacao_consulta_sem_reenvio(self):
+        """Verifica a conciliação por consulta sem novo envio."""
         api = Api("http://localhost:3000", {})
         pendente = Resposta(202, {"status": "UNKNOWN"})
         valido = Resposta(200, {"status": "VALID"})
@@ -230,7 +244,9 @@ class OraculosTest(unittest.TestCase):
                          [(COMPRAS, "GET", "/v1/operations/op")] * 2)
 
     def test_m1_preserva_inconclusivas_enviadas_no_denominador(self):
+        """Confere a inclusão de envios inconclusivos no denominador do indicador."""
         def linha(classe, enviou, estado, bloqueada=None, commit=None, falso=None):
+            """Monta uma linha de resultado para o teste da métrica."""
             return {"classe": classe, "intervencao_confirmada": enviou, "estado_rodada": estado,
                     "bloqueada": bloqueada, "estado_commit": commit, "falso_positivo": falso}
         m = resumir([
@@ -245,6 +261,7 @@ class OraculosTest(unittest.TestCase):
         self.assertEqual(resumir([])["M1"]["taxa_pct"], "NA")
 
     def test_esquema_cruza_csv_jsonl_e_plano(self):
+        """Detecta inconsistências entre o plano, o CSV e as evidências JSONL."""
         f = fixture("Q2-C01")
         p = registro_planejado("teste", 1, 20261005, 1, f)
         e = dict.fromkeys(COLUNAS)

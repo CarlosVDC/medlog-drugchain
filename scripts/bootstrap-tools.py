@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the pinned Darwin/ARM64 tools; writes only under project .local."""
+"""Prepara as ferramentas nas versões fixadas para macOS ARM64."""
 import hashlib
 import json
 import pathlib
@@ -14,11 +14,13 @@ EVIDENCE = ROOT / 'network/ferramentas'
 
 
 def digest(path):
+    """Calcula o resumo do arquivo em blocos."""
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def obtain(url, archive, expected_hash):
+    """Obtém o arquivo e confere seu hash antes do uso."""
     if not archive.exists():
         partial = archive.with_suffix(archive.suffix + '.partial')
         subprocess.run([
@@ -35,6 +37,7 @@ def obtain(url, archive, expected_hash):
 
 
 def main():
+    """Prepara as ferramentas necessárias para executar o projeto."""
     if sys.version_info < (3, 12):
         raise RuntimeError('Python >=3.12 is required for safe tar extraction.')
     if platform.system() != 'Darwin' or platform.machine() != 'arm64':

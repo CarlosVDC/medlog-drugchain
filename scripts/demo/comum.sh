@@ -10,9 +10,9 @@ EXPECTED_CONTAINERS=10
 API_URL=http://127.0.0.1:3000
 UI_URL=http://127.0.0.1:5173
 AMBIENTE="$ROOT/scripts/experimento/ambiente.sh"
-# Legados simulados do fluxo das capturas do slide 19 (usados só em cópia pelo adulterar.sh).
+# Legados simulados da demonstração de integridade (usados só em cópia pelo adulterar.sh).
 DEMO_LEGADOS="${MEDLOG_DEMO_LEGADOS:-$(dirname "$RUNTIME")/demo-slide19}"
-# Capturas do plano B (slide 19). Ficam fora do Git; se não existirem, os scripts só avisam.
+# Capturas do plano B. Ficam fora do Git; se não existirem, os scripts só avisam.
 PLANO_B_DIR="${MEDLOG_PLANO_B_DIR:-$ROOT/entrega-final/prints-sistema}"
 PLANO_B=("$PLANO_B_DIR/02-fluxo.png" "$PLANO_B_DIR/07-alerta-reconciliador.png")
 LOG_DEMO="$RUNTIME/demo-preparar.log"
@@ -23,15 +23,24 @@ else
   VERDE=; VERMELHO=; AMARELO=; AZUL=; NEGRITO=; CINZA=; FIM=
 fi
 
+# Destaca o início de uma etapa.
 passo() { printf '%s▸ %s%s\n' "$NEGRITO" "$*" "$FIM"; }
+# Indica que a verificação passou.
 ok()    { printf '  %s✔ %s%s\n' "$VERDE" "$*" "$FIM"; }
+# Destaca uma falha da demonstração.
 falha() { printf '  %s✘ %s%s\n' "$VERMELHO" "$*" "$FIM"; }
+# Exibe um alerta em amarelo.
 aviso() { printf '  %s! %s%s\n' "$AMARELO" "$*" "$FIM"; }
+# Exibe um detalhe da execução.
 info()  { printf '  %s%s%s\n' "$CINZA" "$*" "$FIM"; }
 
+# Confere se o serviço Docker responde.
 docker_ligado() { command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; }
+# Conta os contêineres ativos do projeto.
 containers_no_ar() { docker ps -q --filter "label=com.docker.compose.project=$PROJECT" 2>/dev/null | wc -l | tr -d ' '; }
+# Verifica se a API informa estado saudável.
 api_up() { curl -fsS -m 3 "$API_URL/health" 2>/dev/null | grep -q '"up"'; }
+# Confere se a página inicial responde com HTTP 200.
 ui_up() { [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "$UI_URL/" 2>/dev/null)" = 200 ]; }
 
 # Perfil ativo no servidor da interface (BFF), ou vazio.
@@ -52,8 +61,9 @@ caminho_lock() {
     "$RUNTIME/api/config.json" 2>/dev/null
 }
 
-# Arquivo:linha dos quatro trechos de código do slide 20 (calculados, para não desatualizar).
+# Localiza a primeira linha que contém o texto procurado no arquivo.
 linha_de() { grep -n -m1 -- "$2" "$ROOT/$1" | cut -d: -f1; }
+# Lista os arquivos de código da demonstração.
 arquivos_codigo() {
   printf '%s:%s\n' \
     chaincode/poc/events_record.go "$(linha_de chaincode/poc/events_record.go 'func (c \*Contract) RecordEvent(')" \

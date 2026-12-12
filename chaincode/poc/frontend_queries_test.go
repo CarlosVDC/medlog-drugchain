@@ -22,7 +22,9 @@ type pageIterator struct {
 	closeErr error
 }
 
+// HasNext indica se restam registros na página simulada.
 func (i *pageIterator) HasNext() bool { return i.nextErr != nil || i.position < len(i.rows) }
+// Next avança para o próximo registro simulado.
 func (i *pageIterator) Next() (*queryresult.KV, error) {
 	if i.nextErr != nil {
 		return nil, i.nextErr
@@ -31,6 +33,7 @@ func (i *pageIterator) Next() (*queryresult.KV, error) {
 	i.position++
 	return row, nil
 }
+// Close registra o encerramento do iterador.
 func (i *pageIterator) Close() error { i.closed = true; return i.closeErr }
 
 type frontendStub struct {
@@ -44,13 +47,16 @@ type frontendStub struct {
 	timestamp        *timestamppb.Timestamp
 }
 
+// GetStateByRangeWithPagination simula a leitura paginada por intervalo de chaves.
 func (s *frontendStub) GetStateByRangeWithPagination(start, end string, size int32, bookmark string) (shim.StateQueryIteratorInterface, *peer.QueryResponseMetadata, error) {
 	s.rangeCalls++
 	s.start, s.end, s.pageSize, s.mark = start, end, size, bookmark
 	return s.iterator, s.metadata, s.rangeErr
 }
+// GetTxTimestamp fornece a hora simulada da consulta.
 func (s *frontendStub) GetTxTimestamp() (*timestamppb.Timestamp, error) { return s.timestamp, nil }
 
+// frontendContext monta o contexto para as consultas da interface.
 func frontendContext(t *testing.T) (*contractapi.TransactionContext, *frontendStub, *catalogIdentity) {
 	t.Helper()
 	ctx, original, identity := testCatalogContext()
@@ -61,6 +67,7 @@ func frontendContext(t *testing.T) (*contractapi.TransactionContext, *frontendSt
 	return ctx, stub, identity
 }
 
+// TestCatalogPagesPreserveNamespaceBookmarkAndCount confere o prefixo das chaves, o marcador e a contagem da página.
 func TestCatalogPagesPreserveNamespaceBookmarkAndCount(t *testing.T) {
 	ctx, stub, _ := frontendContext(t)
 	stub.iterator.rows = []*queryresult.KV{{Key: "medication:01", Value: []byte(`{"id":"01","name":"A"}`)}, {Key: "medication:02", Value: []byte(`{"id":"02","name":"B"}`)}}
@@ -90,6 +97,7 @@ func TestCatalogPagesPreserveNamespaceBookmarkAndCount(t *testing.T) {
 	}
 }
 
+// TestCatalogPaginationRejectsInvalidInputAndIdentity testa a recusa de paginação ou identidade inválida.
 func TestCatalogPaginationRejectsInvalidInputAndIdentity(t *testing.T) {
 	for _, size := range []int{-1, 0, 101, 1 << 30} {
 		ctx, stub, _ := frontendContext(t)
@@ -118,6 +126,7 @@ func TestCatalogPaginationRejectsInvalidInputAndIdentity(t *testing.T) {
 	}
 }
 
+// TestCatalogIteratorClosesOnFailure verifica o fechamento do iterador após erro.
 func TestCatalogIteratorClosesOnFailure(t *testing.T) {
 	cases := map[string]func(*frontendStub){
 		"next":              func(s *frontendStub) { s.iterator.nextErr = errors.New("iterator failed") },
@@ -144,9 +153,10 @@ func TestCatalogIteratorClosesOnFailure(t *testing.T) {
 	}
 }
 
+// TestInventoryGroupsOnlySameReceiptAndSeparatesExpired confere o agrupamento por recebimento e a separação dos vencidos.
 func TestInventoryGroupsOnlySameReceiptAndSeparatesExpired(t *testing.T) {
 	ctx, stub, identity := frontendContext(t)
-	// The caller may inspect a different registered unit; all participants see stock.
+	// Os participantes podem consultar o estoque de outras unidades cadastradas.
 	ubs := Unit{CatalogMetadata: CatalogMetadata{ID: "UBS-A", Active: true}, UnitInput: UnitInput{Name: "A", Type: "UBS", MSPID: "Org2MSP"}}
 	stub.state["unit:UBS-A"], _ = json.Marshal(ubs)
 	identity.msp, identity.attrs["medlog.location"] = "Org2MSP", "UBS-A"
@@ -187,6 +197,7 @@ func TestInventoryGroupsOnlySameReceiptAndSeparatesExpired(t *testing.T) {
 	assertCode(t, err, "MEDLOG_NOT_FOUND")
 }
 
+// TestInventoryRejectsInvalidTimestampAndCorruptAllocation testa a recusa de data inválida ou alocação corrompida.
 func TestInventoryRejectsInvalidTimestampAndCorruptAllocation(t *testing.T) {
 	ctx, stub, _ := frontendContext(t)
 	stub.timestamp = nil

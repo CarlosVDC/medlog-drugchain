@@ -56,6 +56,7 @@ test('publicação invalidada no commit (sem efeito no ledger) admite nova tenta
     c.S2.registrarEnvio({ eventoId: 'almoxarifado-env2', dataEvento: '2026-11-24T10:00:00-03:00', destino: 'UBS-A', guiaRemessa: 'g', validade: '2027-01-01',
       itens: [{ medicamentoId: MED, lote: 'L-1', recebimentoId: REC, quantidade: 1 }] });
     const original = c.S2.cliente;
+    // Simula conflito de validação no primeiro envio.
     c.S2.cliente = { gravar: async () => ({ status: 409, body: { status: 'INVALID', validationCode: 11, transactionId: 'tx-invalida' } }) };
     const r1 = await c.S2.publicar('almoxarifado-env2', 'a'.repeat(32));
     assert.equal(r1.ok, false);

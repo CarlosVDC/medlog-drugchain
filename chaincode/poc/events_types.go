@@ -2,7 +2,7 @@ package main
 
 import "encoding/json"
 
-// Tipos de evento v1 (docs/eventos.md, seção 3).
+// Tipos de evento v1.
 const (
 	tipoRequisicao   = "REQUISICAO"
 	tipoProcesso     = "PROCESSO_COMPRA"

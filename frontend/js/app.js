@@ -6,6 +6,7 @@ import { isEventView, renderEventView, leaveEventView, initializeEventViews } fr
 import { applySession, initializeProfile, renderOperator } from './profile.js';
 import { copyHandler } from './events-detail.js';
 
+// Atualiza a tela conforme a rota e o estado atual.
 function render() {
   const main=document.querySelector('#main-content');
   if(isEventView(state.view)){renderEventView(main,state.view,state.params);}
@@ -20,6 +21,7 @@ function render() {
   const connection=document.querySelector('#connection');connection.className='connection '+(state.loading?'connecting':state.errors.length?'disconnected':'connected');
   connection.innerHTML='<span class="connection-dot"></span><span>'+(state.loading?'Consultando':state.errors.length?'Consulta parcial':'Rede conectada')+'</span>';
 }
+// Confere a estrutura do inventário recebido.
 function validateInventory(data,unit) {
   if(data?.location!==unit.id||!Array.isArray(data.items))throw new Error('Formato de estoque inválido para '+unit.id);
   for(const item of data.items){
@@ -28,6 +30,7 @@ function validateInventory(data,unit) {
   return data;
 }
 let refreshing=false;
+// Recarrega os dados da interface e reúne falhas de consulta.
 async function refresh() {
   if(refreshing)return;refreshing=true;state.loading=true;state.errors=[];render();
   try {
@@ -56,11 +59,13 @@ async function refresh() {
   }catch(error){state.errors.push(error.message);}finally{state.loading=false;refreshing=false;render();}
 }
 const mobileNavigation=window.matchMedia('(max-width:720px)');
+// Abre ou recolhe o menu de navegação.
 function toggleMenu(open){
   document.body.classList.toggle('menu-open',open);document.querySelector('#menu-toggle').setAttribute('aria-expanded',String(open));
   const sidebar=document.querySelector('#sidebar');sidebar.inert=mobileNavigation.matches&&!open;
   if(open)sidebar.querySelector('a.nav-link')?.focus();
 }
+// Muda a tela conforme a rota selecionada.
 function navigate(){
   const [candidate,query='']=location.hash.slice(1).split('?');
   const known=allViews.some(view=>view[0]===candidate);

@@ -1,4 +1,5 @@
 export class ApiError extends Error {
+  // Associa a mensagem pública ao código de erro e ao status HTTP.
   constructor(readonly status: number, readonly code: string, message: string) {
     super(message);
   }
@@ -10,12 +11,13 @@ const contractErrors: Record<string, [number, string, string]> = {
   MEDLOG_ALREADY_EXISTS: [409, 'ALREADY_EXISTS', 'O registro já existe.'],
   MEDLOG_IDEMPOTENCY_CONFLICT: [409, 'IDEMPOTENCY_CONFLICT', 'A chave de idempotência já identifica outra operação.'],
   MEDLOG_NOT_FOUND: [404, 'NOT_FOUND', 'Registro não encontrado.'],
-  // Eventos (docs/eventos.md, seção 4): conflito com o estado atual → 409; referência inaceitável no pedido → 422.
+  // Eventos: conflito com o estado atual → 409; referência inaceitável no pedido → 422.
   MEDLOG_INSUFFICIENT_STOCK: [409, 'INSUFFICIENT_STOCK', 'Saldo insuficiente na unidade para a operação.'],
   MEDLOG_BALANCE_EXCEEDED: [409, 'BALANCE_EXCEEDED', 'Quantidade acima do saldo autorizado pela etapa anterior.'],
   MEDLOG_REFERENCE_INVALID: [422, 'REFERENCE_INVALID', 'Referência ausente, de tipo errado ou com cardinalidade errada.'],
 };
 
+// Traduz falhas do Fabric em erros públicos da API.
 export function gatewayError(error: unknown): ApiError {
   // Mensagens externas são examinadas apenas para códigos conhecidos, nunca devolvidas ou registradas.
   const source = error as { message?: unknown; details?: { message?: unknown }[] } | undefined;

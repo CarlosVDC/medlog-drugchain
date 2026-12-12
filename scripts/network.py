@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Named local network profiles over the shared Fabric driver; never deletes data."""
+"""Gerencia os perfis locais da rede Fabric."""
 import argparse
 import os
 import pathlib
@@ -18,6 +18,7 @@ PROFILES = {
 
 
 def baseline_source():
+    """Prepara uma cópia limpa dos fontes de referência."""
     destination = pathlib.Path("/tmp/medlog-poc-clean-source")
     files = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", BASELINE_COMMIT, "chaincode/poc"], cwd=ROOT, text=True).splitlines()
     if not files:
@@ -42,6 +43,7 @@ def baseline_source():
 
 
 def main():
+    """Interpreta a ação solicitada e controla a rede de teste."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("action", choices=["up", "start", "deploy", "verify", "audit", "all", "status", "stop"])

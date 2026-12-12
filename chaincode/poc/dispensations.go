@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -8,6 +7,7 @@ import (
 	"time"
 )
 
+// Dispense registra a dispensação e baixa os intervalos do estoque.
 func (c *Contract) Dispense(ctx contractapi.TransactionContextInterface, op, id, loc, raw string) (string, error) {
 	who, e := participant(ctx)
 	if e != nil {

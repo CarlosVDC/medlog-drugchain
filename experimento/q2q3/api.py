@@ -14,16 +14,19 @@ from .oraculos import Resposta, exigir
 
 
 def json_texto(objeto):
+    """Serializa o valor como texto JSON."""
     return json.dumps(objeto, ensure_ascii=False, allow_nan=False, separators=(",", ":"), sort_keys=True)
 
 
 class SemRedirecionamento(HTTPRedirectHandler):
     def redirect_request(self, *_args, **_kwargs):
+        """Impede que o cliente siga redirecionamentos."""
         return None
 
 
 class Api:
     def __init__(self, base, tokens):
+        """Configura o endereço e as credenciais por identidade."""
         self.base = base.rstrip("/")
         self.tokens = tokens
         self.acessos = defaultdict(deque)
@@ -31,6 +34,7 @@ class Api:
         self.opener = build_opener(SemRedirecionamento())
 
     def limitar(self, identidade, prazo=None):
+        """Aguarda uma vaga na janela de requisições da identidade."""
         acessos = self.acessos[identidade]
         while True:
             agora = time.monotonic()
@@ -47,6 +51,7 @@ class Api:
             time.sleep(espera)
 
     def pedir(self, identidade, metodo, endpoint, corpo=None, chave=None, ao_enviar=None, prazo=None):
+        """Envia a requisição autenticada e captura o resultado."""
         headers = {"Authorization": f"Bearer {self.tokens[identidade]}"}
         dados = None
         if corpo is not None:
@@ -91,13 +96,16 @@ class Api:
 
     @staticmethod
     def exigir_leitura(res, etapa):
+        """Confere se a resposta de leitura pode ser usada."""
         exigir(res.http == 200 and res.corpo is not None, f"{etapa}: HTTP {res.http}/{res.codigo}")
         return res.corpo
 
     def ler(self, identidade, endpoint):
+        """Consulta a API com a identidade escolhida."""
         return self.exigir_leitura(self.pedir(identidade, "GET", endpoint), endpoint)
 
     def conciliar(self, identidade, chave, resposta):
+        """Consulta o estado de uma operação sem reenviar a escrita."""
         if resposta.commit != "UNKNOWN":
             return resposta
         prazo = time.monotonic() + 30
@@ -111,6 +119,7 @@ class Api:
         return resposta
 
     def escrever(self, identidade, endpoint, chave, corpo, ao_enviar=None):
+        """Submete uma escrita e acompanha o resultado da operação."""
         post = self.pedir(identidade, "POST", endpoint, corpo, chave, ao_enviar)
         return post, self.conciliar(identidade, chave, post)
 
@@ -119,9 +128,11 @@ class Origens:
     """Cada identidade de sistema persiste seu fato sintético no próprio SQLite."""
 
     def __init__(self, diretorio: Path):
+        """Define onde guardar os bancos dos sistemas de origem."""
         self.diretorio = diretorio
 
     def carregar(self, evento):
+        """Relê o fato no banco do sistema ou usa o corpo quando não há sistema."""
         sistema = PERFIS[evento.identidade][0]
         if sistema is None:
             return evento.corpo

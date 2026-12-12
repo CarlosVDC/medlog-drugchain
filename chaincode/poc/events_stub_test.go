@@ -27,20 +27,26 @@ type eventStub struct {
 	queries        []string
 }
 
+// newEventStub inicializa o ledger simulado de eventos.
 func newEventStub(base *catalogStub) *eventStub {
 	return &eventStub{catalogStub: base, private: map[string]map[string][]byte{}, pending: map[string][]byte{}, pendingPrivate: map[string]map[string][]byte{}, now: time.Date(2026, 9, 14, 12, 0, 0, 0, time.UTC)}
 }
 
+// GetTxTimestamp devolve a hora simulada da proposta.
 func (s *eventStub) GetTxTimestamp() (*timestamppb.Timestamp, error) {
 	return timestamppb.New(s.now), nil
 }
+// GetState lê o estado público simulado.
 func (s *eventStub) GetState(k string) ([]byte, error) { return s.state[k], nil }
+// PutState prepara a escrita pública da transação.
 func (s *eventStub) PutState(k string, v []byte) error {
 	s.pending[k] = append([]byte{}, v...)
 	s.writes++
 	return nil
 }
+// GetPrivateData lê uma coleção privada simulada.
 func (s *eventStub) GetPrivateData(c, k string) ([]byte, error) { return s.private[c][k], nil }
+// PutPrivateData prepara uma escrita privada.
 func (s *eventStub) PutPrivateData(c, k string, v []byte) error {
 	if s.pendingPrivate[c] == nil {
 		s.pendingPrivate[c] = map[string][]byte{}
@@ -49,6 +55,7 @@ func (s *eventStub) PutPrivateData(c, k string, v []byte) error {
 	s.writes++
 	return nil
 }
+// commit aplica as escritas pendentes ao estado simulado.
 func (s *eventStub) commit() {
 	for k, v := range s.pending {
 		s.state[k] = v
@@ -63,9 +70,11 @@ func (s *eventStub) commit() {
 	}
 	s.rollback()
 }
+// rollback descarta as escritas da transação.
 func (s *eventStub) rollback() {
 	s.pending, s.pendingPrivate = map[string][]byte{}, map[string]map[string][]byte{}
 }
+// pendingWrites contabiliza as escritas ainda não confirmadas.
 func (s *eventStub) pendingWrites() int {
 	n := len(s.pending)
 	for _, values := range s.pendingPrivate {
@@ -74,10 +83,12 @@ func (s *eventStub) pendingWrites() int {
 	return n
 }
 
+// GetQueryResult executa o seletor sobre o estado simulado.
 func (s *eventStub) GetQueryResult(query string) (shim.StateQueryIteratorInterface, error) {
 	rows, err := s.evaluate(s.state, query)
 	return &pageIterator{rows: rows}, err
 }
+// GetQueryResultWithPagination pagina os resultados do seletor simulado.
 func (s *eventStub) GetQueryResultWithPagination(query string, size int32, bookmark string) (shim.StateQueryIteratorInterface, *peer.QueryResponseMetadata, error) {
 	rows, err := s.evaluate(s.state, query)
 	if err != nil {
@@ -96,6 +107,7 @@ func (s *eventStub) GetQueryResultWithPagination(query string, size int32, bookm
 	page := rows[offset:end]
 	return &pageIterator{rows: page}, &peer.QueryResponseMetadata{FetchedRecordsCount: int32(len(page)), Bookmark: strconv.Itoa(end)}, nil
 }
+// GetPrivateDataQueryResult aplica o seletor à coleção privada simulada.
 func (s *eventStub) GetPrivateDataQueryResult(c, query string) (shim.StateQueryIteratorInterface, error) {
 	rows, err := s.evaluate(s.private[c], query)
 	return &pageIterator{rows: rows}, err
@@ -151,6 +163,7 @@ func (s *eventStub) evaluate(source map[string][]byte, query string) ([]*queryre
 	return out, nil
 }
 
+// lookupPath percorre o caminho de campos do documento.
 func lookupPath(doc any, path string) (any, bool) {
 	current := doc
 	for _, part := range strings.Split(path, ".") {
@@ -165,6 +178,7 @@ func lookupPath(doc any, path string) (any, bool) {
 	return current, true
 }
 
+// compareJSON compara valores JSON para os filtros da consulta.
 func compareJSON(a any, okA bool) func(any, bool) int {
 	return func(b any, okB bool) int {
 		switch {
@@ -197,6 +211,7 @@ func compareJSON(a any, okA bool) func(any, bool) int {
 	}
 }
 
+// matchSelector verifica se o documento satisfaz o seletor.
 func matchSelector(doc any, selector map[string]any) (bool, error) {
 	for key, cond := range selector {
 		switch key {
@@ -237,6 +252,7 @@ func matchSelector(doc any, selector map[string]any) (bool, error) {
 	return true, nil
 }
 
+// matchCondition avalia a condição de filtro sobre um valor.
 func matchCondition(value any, present bool, cond any) (bool, error) {
 	ops, isMap := cond.(map[string]any)
 	if !isMap || len(ops) == 0 || !strings.HasPrefix(firstKey(ops), "$") {
@@ -293,6 +309,7 @@ func matchCondition(value any, present bool, cond any) (bool, error) {
 	return true, nil
 }
 
+// firstKey obtém uma chave do objeto.
 func firstKey(m map[string]any) string {
 	for k := range m {
 		return k

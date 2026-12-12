@@ -23,17 +23,23 @@ class TestLedger implements CatalogLedger {
   submitTransportError = false;
   operations = new Map<string, CommittedOperation>();
   resources = new Map<string, unknown>();
+  // Simula uma página do catálogo.
   async list() { return { items: [...this.resources.values()], bookmark: '', fetchedRecordsCount: this.resources.size }; }
+  // Simula o estoque da localização.
   async getInventory(_operatorId: string, location: string) { return { location, items: [] }; }
+  // Busca o cadastro no ledger simulado.
   async get(_operatorId: string, _type: ResourceType, id: string) { return this.resources.get(id); }
+  // Consulta o recibo simulado do operador.
   async getOperation(operatorId: string, operationId: string) {
     if (this.unavailable) throw new Error('UNAVAILABLE');
     const value = this.operations.get(operatorId + operationId);
     if (!value) throw new ApiError(404, 'NOT_FOUND', 'Ausente');
     return value;
   }
+  // Prepara uma escrita de teste no catálogo.
   async prepare(operatorId: string, type: ResourceType, operationId: string, value: CatalogInput): Promise<PreparedWrite> {
     if (operatorId === 'ubs-a') throw new Error('MEDLOG_FORBIDDEN: private diagnostic never exposed');
+    // Simula o envio do cadastro e a geração do recibo.
     return { transactionId: 'a'.repeat(64), submit: async () => {
       this.count++;
       if (this.submitTransportError) throw new Error('SUBMIT_TRANSPORT_LOST');
@@ -41,22 +47,26 @@ class TestLedger implements CatalogLedger {
         this.operations.set(operatorId + operationId, { operationId, transactionId: 'a'.repeat(64), resourceType: type, resourceId: value.id });
         this.resources.set(value.id, { id: value.id, ...value.payload });
       }
+      // Simula confirmação, invalidação ou expiração do prazo.
       return { commitBytes: 'private-base64', status: async () => {
         if (this.timeout) throw new Error('DEADLINE');
         return { successful: !this.invalid, code: this.invalid ? 11 : 0 };
       } };
     } };
   }
+  // Simula a confirmação ou indisponibilidade da rede.
   async status() {
     if (this.unavailable) throw new Error('UNAVAILABLE');
     return { successful: !this.invalid, code: this.invalid ? 11 : 0 };
   }
 }
 
+// Monta a API de teste com um ledger simulado.
 async function fixture() {
   const directory = await mkdtemp(join(tmpdir(), 'medlog-api-test-'));
   const store = await OperationStore.open(directory);
   const ledger = new TestLedger();
+  // Fecha o diário e remove a pasta temporária.
   return { directory, store, ledger, service: new CatalogService(ledger, store), cleanup: async () => { await store.close(); await rm(directory, { recursive: true, force: true }); } };
 }
 

@@ -16,6 +16,7 @@ export const eventViews = [
 ];
 const mounts = { 'registrar-evento': mountForm, eventos: mountTimeline, rastrear: mountTrace, posicao: mountPosition, paciente: mountPatient, compras: mountPurchases, verificar: mountVerify };
 const updates = { 'registrar-evento': updateForm, eventos: updateTimeline, posicao: updateQueries, compras: updateQueries, paciente: updateQueries };
+// Verifica se há uma tela de eventos registrada para a rota.
 export const isEventView = view => Object.hasOwn(mounts, view);
 
 /** Monta a tela quando a rota (tela + parâmetros + perfil) muda; caso contrário só repassa a atualização do catálogo. */
@@ -28,5 +29,7 @@ export function renderEventView(main, view, params) {
   main.innerHTML = '';
   mounts[view](main, params);
 }
+// Libera os recursos da tela de eventos ao sair.
 export function leaveEventView(main) { route.key = ''; delete main.dataset.eventView; }
+// Configura a navegação entre as telas de eventos.
 export function initializeEventViews() { initializeEventDialog(); }

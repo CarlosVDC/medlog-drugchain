@@ -28,8 +28,10 @@ export interface OperationRecord {
 
 /** Diário privado de reconciliação. O ledger continua responsável pela idempotência de negócio. */
 export class OperationStore {
+  // Define o diretório do diário de operações.
   private constructor(private readonly directory: string) {}
 
+  // Prepara o diário e adquire o bloqueio exclusivo.
   static async open(directory: string): Promise<OperationStore> {
     await mkdir(directory, { recursive: true, mode: 0o700 });
     const info = await stat(directory);
@@ -40,12 +42,15 @@ export class OperationStore {
     return new OperationStore(directory);
   }
 
+  // Libera o bloqueio da API.
   async close(): Promise<void> { await unlink(join(this.directory, 'api.lock')); }
 
+  // Deriva o caminho do registro por operador e operação.
   private filename(operatorId: string, operationId: string): string {
     return join(this.directory, createHash('sha256').update(`${operatorId}\0${operationId}`).digest('hex') + '.json');
   }
 
+  // Lê o registro local se existir.
   async get(operatorId: string, operationId: string): Promise<OperationRecord | undefined> {
     try { return JSON.parse(await readFile(this.filename(operatorId, operationId), 'utf8')) as OperationRecord; }
     catch (error) {
@@ -54,6 +59,7 @@ export class OperationStore {
     }
   }
 
+  // Persiste o estado da operação no diário.
   async put(record: OperationRecord): Promise<void> {
     const target = this.filename(record.operatorId, record.operationId);
     const temporary = target + '.' + randomBytes(8).toString('hex');

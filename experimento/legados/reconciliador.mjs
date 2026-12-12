@@ -1,6 +1,6 @@
 // Reconciliador experimental (Q1): relê os legados, recanonicaliza e compara com o ledger.
 //
-// Canais de comparação (03-desenho.md, "Varredura e medição de tempo"):
+// Canais de comparação:
 //   nucleoHash    — SHA-256 do núcleo reconstruído (JCS) × nucleoHash on-chain
 //   payloadHash   — SHA-256 do payload reconstruído (JCS) × payloadHash on-chain
 //   nucleoPublico — campos mapeados da projeção pública, localizando a linha pela chave
@@ -19,10 +19,7 @@ import { abrirBanco, montarEvento, PERFIS } from './sistemas.mjs';
 
 export const CANAIS = ['nucleoHash', 'payloadHash', 'nucleoPublico'];
 
-/**
- * Campos da projeção pública que o legado consegue reconstruir, por tipo.
- * Devolve null quando o tipo não publica projeção mapeável (compras, confirmação, correção).
- */
+// Reconstrói os campos públicos esperados ou retorna null quando o tipo não tem projeção mapeável.
 export function projecaoEsperada(evento) {
   const { envelope, nucleo } = evento;
   switch (envelope.tipo) {
@@ -71,15 +68,12 @@ export function impressaoPublica(registro) {
     nucleoPublico: registro.nucleoPublico ?? null, referencias: registro.referencias ?? null };
 }
 
+// Compara as impressões públicas dos registros.
 export function mesmaImpressao(a, b) {
   return a !== null && b !== null && canonicalize(a) === canonicalize(b);
 }
 
-/**
- * Reconstrói o evento das linhas atuais e devolve as formas canônicas e os hashes.
- * `variante: 'invertida'` serializa o JSON intermediário com chaves invertidas e outro
- * espaçamento (controles), antes de reaplicar JCS.
- */
+// Reconstrói o evento e devolve o texto serializado, seu hash e os hashes canônicos do núcleo e do payload.
 export function reconstruir(caminhoBanco, sistema, eventoId, variante = 'normal') {
   const db = abrirBanco(caminhoBanco, sistema, { somenteLeitura: true });
   let evento;
@@ -91,10 +85,7 @@ export function reconstruir(caminhoBanco, sistema, eventoId, variante = 'normal'
   return { evento: relido, texto, textoHash: sha256Hex(texto), nucleoHash: sha256Hex(nucleo), payloadHash: sha256Hex(payload) };
 }
 
-/**
- * Uma comparação completa (leitura SQLite nova + GET no ledger + JCS + comparação).
- * `ledger.obterEvento(eventoId)` devolve {status, body, requestId}.
- */
+// Compara o evento reconstruído do SQLite com o registro no ledger e mede a duração.
 export async function compararUmaVez({ caminhoBanco, sistema, eventoId, ledger, variante = 'normal', relogio = () => process.hrtime.bigint() }) {
   const inicioNs = relogio();
   const inicioUtc = new Date().toISOString();
@@ -132,6 +123,7 @@ export function marcasNominais(faseMs, deltaMs, janelaMs) {
   return marcas;
 }
 
+// Aguarda o instante programado da leitura.
 async function esperarAte(alvoNs, relogio) {
   for (;;) {
     const faltaMs = Number(alvoNs - relogio()) / 1e6;
@@ -141,14 +133,7 @@ async function esperarAte(alvoNs, relogio) {
   }
 }
 
-/**
- * Varredura temporizada de uma ocorrência, em série, num único processo e relógio monotônico.
- * - `comparar()` executa uma comparação (compararUmaVez) e devolve o resultado.
- * - O primeiro resultado válido divergente terminado dentro da janela gera o alerta:
- *   tdet é tomado imediatamente, `aoAlertar(alerta)` deve persisti-lo e a ocorrência termina.
- * - Marca cujo instante já passou quando a seguinte também já passou é registrada como omitida.
- * - Comparação terminada depois de t0 + W é diagnóstica (tardia) e não gera alerta.
- */
+// Executa comparações em série e alerta na primeira divergência confirmada dentro da janela.
 export async function varrerJanela({ comparar, t0Ns, faseMs, deltaMs, janelaMs, aoAlertar = () => {}, relogio = () => process.hrtime.bigint(), dormir = esperarAte }) {
   const marcas = marcasNominais(faseMs, deltaMs, janelaMs);
   const limiteNs = t0Ns + BigInt(janelaMs) * 1_000_000n;
@@ -177,10 +162,7 @@ export async function varrerJanela({ comparar, t0Ns, faseMs, deltaMs, janelaMs, 
   return { marcas, varreduras, omitidas, alerta, completa };
 }
 
-/**
- * Varredura periódica de todos os eventos publicados nos bancos legados (modo contínuo).
- * `ledgers[sistema]` fornece obterEvento com a identidade do sistema.
- */
+// Confere os eventos publicados nos bancos de origem com a identidade de cada sistema.
 export async function varrerBancos({ diretorio, ledgers, aoDivergir = () => {} }) {
   const resultados = [];
   for (const sistema of Object.keys(PERFIS)) {
@@ -200,9 +182,11 @@ export async function varrerBancos({ diretorio, ledgers, aoDivergir = () => {} }
 
 /** Adaptador do ClienteApi para a interface de ledger do reconciliador. */
 export function ledgerDaApi(cliente) {
+  // Consulta o evento pela API com o identificador codificado na URL.
   return { obterEvento: (eventoId) => cliente.get(`/v1/events/${encodeURIComponent(eventoId)}`) };
 }
 
+// Executa a reconciliação dos bancos pela linha de comando.
 async function principal() {
   const { parseArgs } = await import('node:util');
   const { clientes } = await import('./api-cliente.mjs');
@@ -214,6 +198,7 @@ async function principal() {
   for (let ciclo = 1; ciclos === 0 || ciclo <= ciclos; ciclo++) {
     const inicio = Date.now();
     const resultados = await varrerBancos({ diretorio: values.dir, ledgers,
+      // Emite um alerta JSON com os canais divergentes.
       aoDivergir: (r) => console.log(JSON.stringify({ alerta: true, utc: new Date().toISOString(), sistema: r.sistema, eventoId: r.eventoId, divergentes: r.divergentes, transacaoId: r.transacaoId })) });
     const divergentes = resultados.filter((r) => r.ok && r.divergente).length;
     const erros = resultados.filter((r) => !r.ok).length;

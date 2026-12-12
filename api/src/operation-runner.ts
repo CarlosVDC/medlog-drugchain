@@ -28,6 +28,7 @@ export interface WriteOutcome {
 export type ReceiptVerifier = (operatorId: string, record: OperationRecord) => Promise<void>;
 export type WriteRequest = Pick<OperationRecord, 'operationId' | 'digest' | 'resourceType' | 'resourceId' | 'event'>;
 
+// Sinaliza reutilização incompatível da chave de operação.
 export function idempotencyConflict(): ApiError {
   return new ApiError(409, 'IDEMPOTENCY_CONFLICT', 'O ledger associa a chave a outro conteúdo.');
 }
@@ -40,16 +41,20 @@ export function idempotencyConflict(): ApiError {
 export class OperationRunner {
   private readonly running = new Map<string, Promise<void>>();
   private readonly verifiers = new Map<OperationResourceType, ReceiptVerifier>();
+  // Vincula o diário local ao ledger.
   constructor(private readonly ledger: OperationLedger, private readonly store: OperationStore) {}
 
+  // Associa o tipo de recurso ao verificador de recibos.
   register(type: OperationResourceType, verifier: ReceiptVerifier): void { this.verifiers.set(type, verifier); }
 
+  // Monta a resposta com o estado registrado e a indicação de repetição.
   private outcome(record: OperationRecord, replayed = false): WriteOutcome {
     return { operationId: record.operationId, transactionId: record.transactionId, status: record.state,
       resource: { type: record.resourceType, id: record.resourceId },
       ...(record.validationCode !== undefined ? { validationCode: record.validationCode } : {}), replayed };
   }
 
+  // Confere se o recibo corresponde à escrita solicitada.
   private async assertMatchingReceipt(operatorId: string, record: OperationRecord, committed: CommittedOperation): Promise<void> {
     if (committed.resourceType !== record.resourceType || committed.resourceId !== record.resourceId || committed.operationId !== record.operationId) {
       throw idempotencyConflict();
@@ -59,6 +64,7 @@ export class OperationRunner {
     await verifier(operatorId, record);
   }
 
+  // Coordena escritas concorrentes da mesma operação.
   async write(operatorId: string, request: WriteRequest, prepare: () => Promise<PreparedWrite>): Promise<WriteOutcome> {
     const key = `${operatorId}\0${request.operationId}`;
     // O único processo autorizado a abrir o diário serializa a mesma operação, inclusive pedidos concorrentes.
@@ -71,6 +77,7 @@ export class OperationRunner {
     finally { release(); if (this.running.get(key) === current) this.running.delete(key); }
   }
 
+  // Registra a intenção antes do envio e acompanha a confirmação.
   private async writeOnce(operatorId: string, request: WriteRequest, prepare: () => Promise<PreparedWrite>): Promise<WriteOutcome> {
     const existing = await this.store.get(operatorId, request.operationId);
     if (existing) {
@@ -104,6 +111,7 @@ export class OperationRunner {
     return this.outcome(record);
   }
 
+  // Consulta o recibo e a confirmação sem reenviar a transação.
   async reconcile(operatorId: string, operationId: string, replayed = false): Promise<WriteOutcome> {
     const record = await this.store.get(operatorId, operationId);
     // Consultar o contrato também revalida atributos/atividade do certificado em cada requisição.

@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -7,6 +6,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
+// read lê e decodifica um registro do ledger.
 func read(ctx contractapi.TransactionContextInterface, key string, v any) error {
 	b, e := ctx.GetStub().GetState(key)
 	if e != nil {
@@ -18,6 +18,7 @@ func read(ctx contractapi.TransactionContextInterface, key string, v any) error 
 	return json.Unmarshal(b, v)
 }
 
+// write serializa e grava um registro público.
 func write(ctx contractapi.TransactionContextInterface, key string, v any) error {
 	b, e := json.Marshal(v)
 	if e != nil {
@@ -26,6 +27,7 @@ func write(ctx contractapi.TransactionContextInterface, key string, v any) error
 	return ctx.GetStub().PutState(key, b)
 }
 
+// unique recusa uma chave já existente.
 func unique(ctx contractapi.TransactionContextInterface, key string) error {
 	b, e := ctx.GetStub().GetState(key)
 	if e != nil {
@@ -37,6 +39,7 @@ func unique(ctx contractapi.TransactionContextInterface, key string) error {
 	return nil
 }
 
+// stock consulta o estoque da localização.
 func stock(ctx contractapi.TransactionContextInterface, loc string) ([]Allocation, error) {
 	b, e := ctx.GetStub().GetState("stock:" + loc)
 	if e != nil {
@@ -49,6 +52,7 @@ func stock(ctx contractapi.TransactionContextInterface, loc string) ([]Allocatio
 	return a, e
 }
 
+// transient obtém os dados transitórios da proposta.
 func transient(ctx contractapi.TransactionContextInterface, key string, v any) error {
 	m, e := ctx.GetStub().GetTransient()
 	if e != nil {
@@ -63,6 +67,7 @@ func transient(ctx contractapi.TransactionContextInterface, key string, v any) e
 	return nil
 }
 
+// putPrivate grava um registro na coleção privada.
 func putPrivate(ctx contractapi.TransactionContextInterface, col, key string, v any) error {
 	b, e := json.Marshal(v)
 	if e != nil {
@@ -71,6 +76,7 @@ func putPrivate(ctx contractapi.TransactionContextInterface, col, key string, v 
 	return ctx.GetStub().PutPrivateData(col, key, b)
 }
 
+// getPrivate lê um registro da coleção privada.
 func getPrivate(ctx contractapi.TransactionContextInterface, col, key string, v any) error {
 	b, e := ctx.GetStub().GetPrivateData(col, key)
 	if e != nil {
@@ -82,8 +88,10 @@ func getPrivate(ctx contractapi.TransactionContextInterface, col, key string, v 
 	return json.Unmarshal(b, v)
 }
 
+// encode serializa o resultado em JSON.
 func encode(v any) (string, error) { b, e := json.Marshal(v); return string(b), e }
 
+// activeAllocations decodifica as alocações e rejeita entradas vencidas, criadas por evento ou com limite final acima da quantidade recebida.
 func activeAllocations(ctx contractapi.TransactionContextInterface, raw string) ([]Allocation, error) {
 	var a []Allocation
 	if e := json.Unmarshal([]byte(raw), &a); e != nil {

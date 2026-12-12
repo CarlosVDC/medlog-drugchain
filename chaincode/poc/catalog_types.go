@@ -1,6 +1,6 @@
 package main
 
-// CatalogMetadata is generated from the signed proposal, never from HTTP input.
+// CatalogMetadata reúne os dados da proposta assinada.
 type CatalogMetadata struct {
 	ID            string `json:"id"`
 	SchemaVersion int    `json:"schemaVersion"`
@@ -39,8 +39,7 @@ type Unit struct {
 	UnitInput
 }
 
-// The receipt names the transaction whose writes created the operation.
-// Ledger evaluation does not replace the Gateway commit-status check.
+// O recibo identifica a transação da operação. O Gateway confirma o estado da transação.
 type OperationReceipt struct {
 	OperationID   string `json:"operationId"`
 	TransactionID string `json:"transactionId"`

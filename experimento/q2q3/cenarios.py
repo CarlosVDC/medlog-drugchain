@@ -30,10 +30,12 @@ SALDO = (409, "BALANCE_EXCEEDED")
 
 
 def hash_hex(texto):
+    """Calcula o resumo hexadecimal do conteúdo."""
     return sha256(texto.encode("utf-8")).hexdigest()
 
 
 def derivar(semente, grupo, chave):
+    """Deriva um valor reproduzível a partir da semente."""
     return int(hash_hex(f"{semente}:{grupo}:{chave}")[:8], 16)
 
 
@@ -48,12 +50,14 @@ class Cenario:
 
     @property
     def classe(self):
+        """Distingue verificações, casos inválidos e controles."""
         if self.id == "Q3-A01":
             return "verificacao"
         return "invalida" if self.recusa else "controle"
 
 
 def catalogo():
+    """Reúne os cenários das duas questões experimentais."""
     cenarios = []
     q2 = [
         (DISPENSACAO, DISPENSA, SEM_ESTOQUE),
@@ -99,6 +103,7 @@ def catalogo():
 
 
 def plano(rodadas, piloto=False):
+    """Organiza os cenários por rodada de forma reproduzível."""
     cenarios = catalogo()
     for rodada in range(1, rodadas + 1):
         semente = (20261004 if piloto else 20261005) + rodada - 1
@@ -115,15 +120,18 @@ class Evento:
 
     @property
     def id(self):
+        """Extrai o identificador do envelope."""
         return self.corpo["envelope"]["eventoId"]
 
     @property
     def tipo(self):
+        """Lê o tipo declarado no envelope."""
         return self.corpo["envelope"]["tipo"]
 
 
 class Fixture:
     def __init__(self, execucao, rodada, semente, cenario, inicio):
+        """Prepara os dados exclusivos da ocorrência."""
         self.cenario = cenario
         self.namespace = f"{execucao}:{cenario.id}:{rodada}"
         self.q = 20 + derivar(semente, cenario.grupo, "quantidade") % 21
@@ -140,9 +148,11 @@ class Fixture:
         self.alvo = self._gerar()
 
     def chave(self, papel):
+        """Gera uma chave no espaço de nomes da ocorrência."""
         return hash_hex(f"{self.namespace}:{papel}")[:32]
 
     def evento(self, papel, tipo, identidade, nucleo, refs=(), unidade=None, origem=None):
+        """Monta um evento com identidade e corpo de publicação."""
         _, _, local, rotulo, _ = PERFIS[identidade]
         origem = origem or rotulo
         chave = self.chave(papel)
@@ -154,22 +164,27 @@ class Fixture:
         return Evento(identidade, chave, {"envelope": envelope, "nucleo": nucleo, "payload": {}})
 
     def item(self, quantidade):
+        """Cria uma linha de item para a compra."""
         return {"medicamentoId": self.medicamento, "quantidade": quantidade}
 
     def requisicao(self, papel, identidade=COMPRAS, origem=None):
+        """Monta o pedido inicial de compra."""
         return self.evento(papel, REQUISICAO, identidade, {"itens": [self.item(3 * self.q)]}, origem=origem)
 
     def processo(self, papel, ref, quantidade, identidade=COMPRAS):
+        """Vincula o processo à requisição."""
         linha = dict(self.item(quantidade), fornecedor=self.fornecedor, precoUnitarioCentavos=self.preco)
         nucleo = {"numeroProcesso": self.chave(papel), "modalidade": "PREGAO", "itens": [linha]}
         return self.evento(papel, PROCESSO, identidade, nucleo, [ref])
 
     def empenho(self, papel, ref, quantidade, identidade=COMPRAS):
+        """Monta o compromisso de compra do processo."""
         linha = dict(self.item(quantidade), precoUnitarioCentavos=self.preco)
         nucleo = {"numeroEmpenho": self.chave(papel), "fornecedor": self.fornecedor, "itens": [linha]}
         return self.evento(papel, EMPENHO, identidade, nucleo, [ref])
 
     def receber(self, papel, ref, quantidade, identidade=COMPRAS, embalagens=None, unidades=1):
+        """Monta a entrada vinculada à compra."""
         nucleo = dict(
             self.item(quantidade), lote=self.chave(papel), fabricante="Laboratório sintético",
             validade=self.validade, quantidadeEmbalagens=quantidade if embalagens is None else embalagens,
@@ -178,24 +193,30 @@ class Fixture:
         return self.evento(papel, RECEBIMENTO, identidade, nucleo, [ref] if ref else [])
 
     def item_estoque(self, recebimento, quantidade):
+        """Prepara a linha de medicamento para movimentação."""
         return dict(self.item(quantidade), lote=recebimento.corpo["nucleo"]["lote"], recebimentoId=recebimento.id)
 
     def enviar(self, papel, recebimento, destino, identidade=ESTOQUE, origem=None):
+        """Monta a saída da remessa para outra unidade."""
         nucleo = {"destino": destino, "itens": [self.item_estoque(recebimento, 2 * self.m)]}
         return self.evento(papel, ENVIO, identidade, nucleo, origem=origem)
 
     def confirmar(self, papel, remessa, identidade):
+        """Monta a confirmação de entrada no destino."""
         return self.evento(papel, CONFIRMACAO, identidade, {}, [remessa])
 
     def dispensar(self, papel, recebimento, quantidade, identidade=DISPENSA, unidade=None):
+        """Prepara a entrega de medicamento ao paciente."""
         nucleo = {"cpf": self.cpf, "itens": [self.item_estoque(recebimento, quantidade)]}
         return self.evento(papel, DISPENSACAO, identidade, nucleo, unidade=unidade)
 
     def adicionar(self, evento):
+        """Inclui um evento na sequência do cenário."""
         self.preparo.append(evento)
         return evento
 
     def compra(self, ate, empenhado=None):
+        """Encadeia os eventos da compra."""
         requisicao = self.adicionar(self.requisicao("requisicao"))
         if ate == REQUISICAO:
             return requisicao
@@ -208,12 +229,14 @@ class Fixture:
         return self.adicionar(self.receber("recebimento", empenho, self.q))
 
     def entrega(self, recebimento, destino, confirmar=True):
+        """Prepara a remessa e, quando solicitado, confirma a chegada à unidade."""
         remessa = self.adicionar(self.enviar(f"envio-{destino}", recebimento, destino))
         if confirmar:
             self.adicionar(self.confirmar(f"confirmacao-{destino}", remessa, UNIDADES[destino]))
         return remessa
 
     def _gerar(self):
+        """Constrói os eventos e a intervenção do cenário."""
         c = self.cenario
         if c.id.startswith("Q2"):
             return self._q2()
@@ -250,6 +273,7 @@ class Fixture:
         return self.evento("alvo", PERDA, identidade, nucleo)
 
     def _correcao(self):
+        """Prepara o cenário de correção do registro."""
         c = self.cenario
         identidade = c.identidade
         autor = identidade
@@ -267,6 +291,7 @@ class Fixture:
         return self.evento("alvo", CORRECAO, identidade, nucleo, [original])
 
     def _q2(self):
+        """Prepara as intervenções e controles da segunda questão."""
         c = self.cenario
         invalida = bool(c.recusa)
         numero = c.grupo[-2:]

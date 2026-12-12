@@ -1,4 +1,4 @@
-// Parâmetros e geradores determinísticos da Q1 (docs/experimento/03-desenho.md).
+// Parâmetros e geradores determinísticos da Q1.
 import { D } from '../legados/injetor.mjs';
 import { sha256Texto } from '../legados/jcs.mjs';
 
@@ -43,7 +43,7 @@ export function eventoIdDe(prefixo, chave) {
 /** entryId do recebimento no contrato: 32 primeiros hexadecimais de SHA-256 do ID do recebimento. */
 export const entryIdDe = (recebimentoId) => sha256Texto(recebimentoId).slice(0, 32);
 
-/** Catálogo Q1 (03-desenho.md, "Catálogo Q1 — divergência após registro"). */
+/** Catálogo Q1. */
 export const CATALOGO_Q1 = [
   { id: 'Q1-C01', sistema: 'S2', tipo: 'TRANSFERENCIA_ENVIO', campo: 'nucleo.itens[0].quantidade', categoria: 'quantidade', canais: ['nucleoHash', 'nucleoPublico'] },
   { id: 'Q1-C02', sistema: 'S2', tipo: 'TRANSFERENCIA_ENVIO', campo: 'nucleo.itens[0].lote', categoria: 'lote', canais: ['nucleoHash', 'nucleoPublico'] },
@@ -56,7 +56,7 @@ export const CATALOGO_Q1 = [
   { id: 'Q1-C09', sistema: 'S3', tipo: 'DISPENSACAO', campo: 'payload.validade', categoria: 'validade', canais: ['payloadHash'] },
 ];
 
-/** Cenários completos: adulterações, controles isomorfos <ID>-V e a verificação Q1-A01. */
+/** Cenários completos: adulterações, controles isomorfos <ID>-V e a verificação de preservação do original. */
 export function cenariosQ1() {
   const lista = [];
   for (const caso of CATALOGO_Q1) {

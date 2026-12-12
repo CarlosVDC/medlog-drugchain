@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (

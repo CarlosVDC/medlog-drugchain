@@ -32,6 +32,7 @@ VISIBILIDADE_INTERVALO_S = 1
 
 
 def validar_catalogo(api, execucao):
+    """Confere os cadastros necessários à execução."""
     for unidade, identidade in UNIDADES.items():
         msp = PERFIS[identidade][1]
         tipo = "ALMOX" if unidade == "ALMOX" else "UBS"
@@ -48,6 +49,7 @@ def validar_catalogo(api, execucao):
 
 
 def cadastrar_medicamento(api, fixture):
+    """Registra o medicamento exclusivo da ocorrência."""
     identificador = fixture.medicamento
     chave = fixture.chave("cadastro-medicamento")
     corpo = {"id": identificador, "name": f"Medicamento sintético {identificador}",
@@ -59,6 +61,7 @@ def cadastrar_medicamento(api, fixture):
 
 
 def publicar(api, origens, evento, ao_enviar=None):
+    """Carrega o fato na origem e envia o evento à API."""
     return api.escrever(evento.identidade, ENDPOINT, evento.chave, origens.carregar(evento), ao_enviar)
 
 
@@ -87,6 +90,7 @@ def aguardar_visibilidade(api, evento, recibo):
 
 
 def ler_registro(api, evento, conferir_ausencia=False):
+    """Consulta o evento com uma identidade autorizada."""
     res = api.pedir(leitor_evento(evento), "GET", f"{ENDPOINT}/{evento.id}")
     if conferir_ausencia and res.ausente:
         return None
@@ -94,6 +98,7 @@ def ler_registro(api, evento, conferir_ausencia=False):
 
 
 def vinculos(api, evento):
+    """Percorre as páginas de correções vinculadas ao evento."""
     itens, bookmark = [], ""
     while True:
         parametros = urlencode({"referencia": evento.id, "tipo": CORRECAO, "bookmark": bookmark})
@@ -107,6 +112,7 @@ def vinculos(api, evento):
 
 
 def projecao_ok(evento, registro, estado):
+    """Compara a projeção observada com a prevista."""
     nucleo = evento.corpo["nucleo"]
     pub = registro["nucleoPublico"]
     if evento.tipo == CORRECAO:
@@ -142,6 +148,7 @@ def piloto_digests(api, evento, registro):
 
 
 def registro_planejado(execucao, rodada, semente, ordem, fixture):
+    """Prepara o registro de resultado previsto no plano."""
     c, evento = fixture.cenario, fixture.alvo
     return {
         "execucao_id": execucao, "cenario_id": c.id, "rodada": rodada, "semente": semente,
@@ -151,6 +158,7 @@ def registro_planejado(execucao, rodada, semente, ordem, fixture):
 
 
 def executar_ocorrencia(api, origens, autores, fixture, previsto, piloto, falha_ambiente=None):
+    """Executa o cenário e reúne observações para classificação."""
     c, alvo = fixture.cenario, fixture.alvo
     sistema, msp, _, _, _ = PERFIS[alvo.identidade]
     leitor = leitor_evento(alvo)
@@ -197,6 +205,7 @@ def executar_ocorrencia(api, origens, autores, fixture, previsto, piloto, falha_
             exigir(pre["vinculos_antes"] == [], "Alvo sintético já tem correção")
 
         def marcar_envio(enviado):
+            """Registra se houve envio da intervenção."""
             linha["intervencao_confirmada"] = enviado
 
         post, final = publicar(api, origens, alvo, marcar_envio)
@@ -264,6 +273,7 @@ def executar_ocorrencia(api, origens, autores, fixture, previsto, piloto, falha_
 
 
 def coletar(args):
+    """Valida o ambiente e coleta os resultados das rodadas."""
     url = urlsplit(args.api)
     exigir(url.scheme == "http" and url.hostname in {"127.0.0.1", "localhost"}
            and not (url.username or url.password or url.path.rstrip("/") or url.query or url.fragment),
@@ -274,7 +284,7 @@ def coletar(args):
     exigir((url.port or 80) == config["port"], "Porta HTTP diverge da configuração do runtime")
     ambiente = metadados(RAIZ, args.runtime, args.evidencias_rede, config)
     revisao = comando("git", "-C", str(RAIZ), "rev-parse", "HEAD")
-    # O protocolo (seção 3 do TCC) não acompanha o código público; sem o arquivo, o hash fica nulo.
+    # O protocolo não acompanha o código público; sem o arquivo, o hash fica nulo.
     desenho = RAIZ / "docs/experimento/03-desenho.md"
     protocolo_sha = hash_hex(desenho.read_text(encoding="utf-8")) if desenho.is_file() else None
     if not args.piloto:
@@ -341,6 +351,7 @@ def coletar(args):
 
 
 def main():
+    """Interpreta as opções e inicia o experimento."""
     parser = argparse.ArgumentParser(description=__doc__)
     modo = parser.add_mutually_exclusive_group(required=True)
     modo.add_argument("--piloto", action="store_true")

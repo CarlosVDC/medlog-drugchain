@@ -1,4 +1,4 @@
-// Coleta dos metadados do manifesto (03-desenho.md, "Saídas e rastreabilidade").
+// Coleta dos metadados do manifesto.
 // Somente leitura do ambiente; cada item falho fica registrado com o erro, sem interromper.
 // Certificados entram só por hash e atributos; caminhos privados, chaves e tokens ficam de fora.
 import { execFileSync } from 'node:child_process';
@@ -8,12 +8,15 @@ import { cpus, homedir, platform, release, totalmem, arch } from 'node:os';
 import { join } from 'node:path';
 import { versaoSqlite } from '../legados/sistemas.mjs';
 
+// Calcula o SHA-256 hexadecimal dos dados coletados.
 const sha = (dados) => createHash('sha256').update(dados).digest('hex');
 
+// Converte uma falha de coleta em mensagem curta.
 function tentar(fn) {
   try { return fn(); } catch (erro) { return { erro: String(erro?.message ?? erro).split('\n')[0].slice(0, 300) }; }
 }
 
+// Executa um comando para coletar dados do ambiente.
 function cmd(programa, args, opcoes = {}) {
   return execFileSync(programa, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 20_000, ...opcoes }).trim();
 }
@@ -31,6 +34,7 @@ export function atributosFabric(der) {
   return null;
 }
 
+// Coleta informações dos certificados da rede.
 function certificados(raiz, identidades) {
   const config = JSON.parse(readFileSync(join(raiz, 'api', 'config.json'), 'utf8'));
   const resultado = {};
@@ -47,6 +51,7 @@ function certificados(raiz, identidades) {
   return resultado;
 }
 
+// Consulta o ambiente Docker da execução.
 function docker() {
   const versao = tentar(() => JSON.parse(cmd('docker', ['version', '--format', '{{json .}}'])));
   const info = tentar(() => JSON.parse(cmd('docker', ['info', '--format', '{{json .}}'])));
@@ -63,6 +68,7 @@ function docker() {
   };
 }
 
+// Identifica o contrato instalado na rede.
 function chaincode(raiz) {
   const pacotes = tentar(() => JSON.parse(readFileSync(join(raiz, 'package-ids.json'), 'utf8')));
   // Consulta somente leitura da definição comprometida, num contêiner descartável com a MSP Admin da Org1
@@ -81,6 +87,7 @@ function chaincode(raiz) {
   return { pacotes, definicaoComprometida: definicao, binarioCcaas: binario };
 }
 
+// Reúne os dados de ambiente e versões da execução.
 export function coletarManifesto({ repo, execucaoId, piloto, inicioUtc, parametros, plano, identidades, unidades }) {
   const raiz = process.env.MEDLOG_RUNTIME_DIR || join(homedir(), 'medlog-runtime', 'ca');
   const git = tentar(() => ({ revisao: cmd('git', ['rev-parse', 'HEAD'], { cwd: repo }), ramo: cmd('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: repo }),

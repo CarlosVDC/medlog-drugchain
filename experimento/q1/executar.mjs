@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Executor da Q1 (03-desenho.md): prepara cada ocorrência, faz a leitura basal, injeta o UPDATE
+// Executor da Q1: prepara cada ocorrência, faz a leitura basal, injeta o UPDATE
 // no SQLite do legado, varre na janela temporizada e relê o registro público.
 //
 // Uso, a partir da raiz do repositório, com rede CA e API ativas:
@@ -39,6 +39,7 @@ const piloto = opcoes.modo === 'piloto';
 if (!opcoes.retomar && !opcoes['carga-concorrente']) { console.error('Informe --carga-concorrente "<descrição>" (ou "nenhuma") para o manifesto.'); process.exit(2); }
 if (!['piloto', 'completo'].includes(opcoes.modo)) { console.error('--modo deve ser piloto ou completo'); process.exit(2); }
 
+// Formata o instante em UTC sem separadores nem frações de segundo.
 const compacto = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
 const inicio = new Date();
 const execucaoId = opcoes.retomar ?? `q1-${piloto ? 'piloto-' : ''}${opcoes.rotulo ? opcoes.rotulo + '-' : ''}${compacto(inicio)}`;
@@ -46,8 +47,11 @@ const DIR = join(REPO, 'experimento', 'resultados', execucaoId);
 const DIR_SQLITE = join(DIR, 'sqlite');
 const ARQ = { manifesto: join(DIR, 'manifesto.json'), plano: join(DIR, 'plano.json'), csv: join(DIR, 'rodadas.csv'), jsonl: join(DIR, 'evidencias.jsonl'), alertas: join(DIR, 'alertas.jsonl') };
 
+// Exibe a hora UTC junto à mensagem.
 const log = (...partes) => console.log(new Date().toISOString().slice(11, 19), ...partes);
+// Compara as listas sem considerar a ordem.
 const ehMesmoConjunto = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+// Preserva valores booleanos e converte os demais em nulo.
 const bool = (v) => (v === true ? true : v === false ? false : null);
 
 /** Aplica, numa cópia em memória, a mesma mudança que o injetor faria (piloto: comparação com /verify). */
@@ -63,6 +67,7 @@ function alterarEmMemoria(evento, campo) {
   return copia;
 }
 
+// Compara os hashes locais com a verificação da API.
 async function verificarNoEndpoint(cliente, eventoId, evento, rotulo) {
   const resposta = await cliente.post(`/v1/events/${eventoId}/verify`, { nucleo: evento.nucleo, payload: evento.payload });
   const local = hashesDoEvento(evento);
@@ -72,6 +77,7 @@ async function verificarNoEndpoint(cliente, eventoId, evento, rotulo) {
     digestsIguais: b.nucleoHash?.calculado === local.nucleoHash && b.payloadHash?.calculado === local.payloadHash };
 }
 
+// Coordena a execução das rodadas e a gravação dos resultados.
 async function principal() {
   const saude = await fetch((process.env.MEDLOG_API_URL || 'http://127.0.0.1:3000') + '/health').then((r) => r.ok).catch(() => false);
   if (!saude) { console.error('API indisponível. Suba o ambiente antes (scripts/experimento/ambiente.sh up).'); process.exit(2); }
@@ -146,6 +152,7 @@ async function principal() {
   console.log(`Resultados: ${relative(REPO, DIR)}`);
 }
 
+// Inicializa a linha de resultado da ocorrência.
 function registroBase(item, cenario) {
   const perfil = PERFIS[cenario.sistema];
   return {
@@ -159,6 +166,7 @@ function registroBase(item, cenario) {
   };
 }
 
+// Reúne os dados iniciais de evidência da ocorrência.
 function evidenciaBase(registro, item) {
   return { ...registro, fase_ms: item.faseMs, q: item.q, m: item.m, precondicoes: null, fixture: null, mudanca_sql: null, registro_publico_antes: null,
     registro_publico_depois: null, pedidos: [], varreduras: [], omitidas: [], alerta: null, estado_antes: null, estado_depois: null };
@@ -174,6 +182,7 @@ function reciboAlvo(registro, legado, eventoId) {
   registro.estado_commit = pub?.status ?? null;
 }
 
+// Prepara os registros de origem e a referência para comparação.
 async function prepararComum(ctx, registro, evidencia) {
   const { item, cenario, api, legados, validade } = ctx;
   const fixture = await prepararFixture({ runId: execucaoId, cenario, rodada: item.rodada, q: item.q, m: item.m, validade, legados,
@@ -184,6 +193,7 @@ async function prepararComum(ctx, registro, evidencia) {
   return fixture;
 }
 
+// Executa a intervenção e mede a detecção da divergência.
 async function ocorrenciaQ1(ctx) {
   const { item, cenario, api, legados, ledgers, verificacoesPiloto } = ctx;
   const registro = registroBase(item, cenario);
@@ -193,6 +203,7 @@ async function ocorrenciaQ1(ctx) {
   const caminhoBanco = join(DIR_SQLITE, perfil.arquivo);
   const ledger = ledgers[cenario.sistema];
   const cliente = api[perfil.identidade];
+  // Incorpora o resultado à evidência e devolve ambos.
   const finalizar = () => ({ registro, evidencia: { ...evidencia, ...registro } });
 
   // 1. Preparação.
@@ -258,8 +269,10 @@ async function ocorrenciaQ1(ctx) {
 
   // 4. Varredura temporizada.
   const janela = await varrerJanela({
+    // Compara o evento com o ledger usando a serialização invertida nos controles.
     comparar: () => compararUmaVez({ caminhoBanco, sistema: cenario.sistema, eventoId, ledger, variante: cenario.controle ? 'invertida' : 'normal' }),
     t0Ns: mudanca.t0Ns, faseMs: item.faseMs, deltaMs: DELTA_MS, janelaMs: JANELA_MS,
+    // Registra o alerta e os identificadores da rodada no arquivo de evidências de alerta.
     aoAlertar: (alerta) => anexarDuravel(ARQ.alertas, jsonSeguro({ execucao_id: execucaoId, cenario_id: item.cenarioId, rodada: item.rodada, evidencia_id: registro.evidencia_id, t0_ns: mudanca.t0Ns, ...alerta }) + '\n'),
   });
   evidencia.varreduras = janela.varreduras.map((v) => ({ k: v.k, nominalMs: v.nominalMs, inicioNs: v.inicioNs, fimNs: v.fimNs, inicioUtc: v.inicioUtc, fimUtc: v.fimUtc,
@@ -317,16 +330,18 @@ async function ocorrenciaQ1(ctx) {
   return finalizar();
 }
 
-/** Q1-A01: preservação do original frente à republicação e à correção autorizada. */
+/** Preservação do original frente à republicação e à correção autorizada. */
 async function ocorrenciaA01(ctx) {
   const { item, cenario, api, legados, ledgers } = ctx;
   const registro = registroBase(item, cenario);
   registro.resultado_esperado = 'republicacao 409 ALREADY_EXISTS; CORRECAO VALID; original e saldo preservados';
   const evidencia = evidenciaBase(registro, item);
+  // Incorpora o resultado à evidência e devolve ambos.
   const finalizar = () => ({ registro, evidencia: { ...evidencia, ...registro } });
   const S1 = legados.S1;
   const cliente = api['sys-compras'];
   const ledger = ledgers.S1;
+  // Deriva a chave de operação pelo papel na rodada.
   const chave = (papel) => chaveFixture(execucaoId, item.cenarioId, item.rodada, papel);
 
   let fixture;
@@ -338,6 +353,7 @@ async function ocorrenciaA01(ctx) {
   }
   const recebimentoId = fixture.alvo.eventoId;
   const entryId = entryIdDe(recebimentoId);
+  // Consulta a entrada de estoque do almoxarifado e resume a resposta.
   const saldo = async () => {
     const r = await cliente.get('/v1/units/ALMOX/inventory');
     return { http: resumoResposta(r), item: (r.body?.items ?? []).find((i) => i.entryId === entryId) ?? null };

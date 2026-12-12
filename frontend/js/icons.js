@@ -24,4 +24,5 @@ const paths = {
   x: '<path d="m6 6 12 12M6 18 18 6"/>',
   empty: '<path d="m4 7 8-4 8 4v12H4V7Zm0 0 8 5 8-5M12 12v7"/>',
 };
+// Gera o SVG do ícone solicitado.
 export function icon(name, className = '') { return `<svg class="icon ${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.info}</svg>`; }

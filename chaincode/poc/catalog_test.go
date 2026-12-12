@@ -13,8 +13,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// These doubles model deterministic state reads/writes only. Fabric signatures,
-// endorsement, MVCC and commit validity are verified separately on the real net.
+// O simulador cobre leituras e escritas. Assinaturas, endosso e validação dependem da rede real.
 type catalogStub struct {
 	shim.ChaincodeStubInterface
 	state     map[string][]byte
@@ -24,15 +23,21 @@ type catalogStub struct {
 	transient map[string][]byte
 }
 
+// GetState lê o estado simulado do catálogo.
 func (s *catalogStub) GetState(k string) ([]byte, error) { return s.state[k], nil }
+// PutState grava no catálogo simulado.
 func (s *catalogStub) PutState(k string, v []byte) error {
 	s.state[k] = append([]byte{}, v...)
 	s.writes++
 	return nil
 }
+// GetArgs devolve os argumentos simulados da chamada.
 func (s *catalogStub) GetArgs() [][]byte                        { return s.args }
+// GetTxID devolve o identificador da transação simulada.
 func (s *catalogStub) GetTxID() string                          { return s.txID }
+// GetTransient fornece os dados transitórios de teste.
 func (s *catalogStub) GetTransient() (map[string][]byte, error) { return s.transient, nil }
+// GetTxTimestamp fornece o instante da transação simulada.
 func (s *catalogStub) GetTxTimestamp() (*timestamppb.Timestamp, error) {
 	return &timestamppb.Timestamp{Seconds: 1789332000, Nanos: 123}, nil
 }
@@ -45,14 +50,18 @@ type catalogIdentity struct {
 	attrError     bool
 }
 
+// GetMSPID informa a organização simulada.
 func (i *catalogIdentity) GetMSPID() (string, error) { return i.msp, nil }
+// GetID devolve a identidade de teste.
 func (i *catalogIdentity) GetID() (string, error)    { return i.id, nil }
+// GetX509Certificate fornece o certificado simulado.
 func (i *catalogIdentity) GetX509Certificate() (*x509.Certificate, error) {
 	if i.noCertificate {
 		return nil, nil
 	}
 	return &x509.Certificate{}, nil
 }
+// GetAttributeValue consulta um atributo da identidade simulada.
 func (i *catalogIdentity) GetAttributeValue(k string) (string, bool, error) {
 	if i.attrError {
 		return "", false, fmt.Errorf("fixture read failure")
@@ -60,6 +69,7 @@ func (i *catalogIdentity) GetAttributeValue(k string) (string, bool, error) {
 	value, found := i.attrs[k]
 	return value, found, nil
 }
+// AssertAttributeValue confere o valor esperado de um atributo.
 func (i *catalogIdentity) AssertAttributeValue(k, v string) error {
 	value, found, e := i.GetAttributeValue(k)
 	if e != nil || !found || value != v {
@@ -68,6 +78,7 @@ func (i *catalogIdentity) AssertAttributeValue(k, v string) error {
 	return nil
 }
 
+// testCatalogContext monta o contexto de transação para testes do catálogo.
 func testCatalogContext() (*contractapi.TransactionContext, *catalogStub, *catalogIdentity) {
 	stub := &catalogStub{state: map[string][]byte{}, txID: "tx-initial"}
 	identity := &catalogIdentity{msp: "Org1MSP", id: "operator-a", attrs: map[string]string{"medlog.active": "true", "medlog.participant": "true", "medlog.location": "ALMOX", "medlog.canManageCatalog": "true", "medlog.canStock": "true", "medlog.canPurchase": "true"}}
@@ -76,6 +87,7 @@ func testCatalogContext() (*contractapi.TransactionContext, *catalogStub, *catal
 	ctx.SetClientIdentity(identity)
 	return ctx, stub, identity
 }
+// catalogArgs prepara os argumentos de cadastro do teste.
 func catalogArgs(stub *catalogStub, method, op, id, payload string) {
 	stub.args = [][]byte{[]byte(method), []byte(op), []byte(id), []byte(payload)}
 }
@@ -86,6 +98,7 @@ const medicationID = "10000000000000000000000000000001"
 const initialUnit = `{"name":"Almoxarifado","type":"ALMOX","mspId":"Org1MSP"}`
 const medicationJSON = `{"name":"Dipirona","activeIngredient":"Dipirona","strength":"500 mg","dosageForm":"Comprimido","unit":"comprimido"}`
 
+// bootstrapTest prepara a unidade inicial do teste.
 func bootstrapTest(t *testing.T, ctx *contractapi.TransactionContext, stub *catalogStub) {
 	t.Helper()
 	catalogArgs(stub, "RegisterUnit", initialOp, "ALMOX", initialUnit)
@@ -93,6 +106,7 @@ func bootstrapTest(t *testing.T, ctx *contractapi.TransactionContext, stub *cata
 		t.Fatal(err)
 	}
 }
+// assertCode confere o código público do erro.
 func assertCode(t *testing.T, err error, code string) {
 	t.Helper()
 	if err == nil || !strings.HasPrefix(err.Error(), code+":") {
@@ -100,6 +114,7 @@ func assertCode(t *testing.T, err error, code string) {
 	}
 }
 
+// TestCatalogSignedIdentityDenials verifica recusas por identidade assinada inválida.
 func TestCatalogSignedIdentityDenials(t *testing.T) {
 	changes := map[string]func(*catalogIdentity){
 		"missing active":         func(i *catalogIdentity) { delete(i.attrs, "medlog.active") },
@@ -127,6 +142,7 @@ func TestCatalogSignedIdentityDenials(t *testing.T) {
 	}
 }
 
+// TestCatalogBootstrapIsLimitedToOwnFirstUnit restringe o cadastro inicial à primeira unidade do próprio participante.
 func TestCatalogBootstrapIsLimitedToOwnFirstUnit(t *testing.T) {
 	ctx, stub, identity := testCatalogContext()
 	c := &Contract{}
@@ -154,6 +170,7 @@ func TestCatalogBootstrapIsLimitedToOwnFirstUnit(t *testing.T) {
 	}
 }
 
+// TestCatalogCAOrganizationCannotBeOverridden verifica que o cliente não substitui a organização certificada.
 func TestCatalogCAOrganizationCannotBeOverridden(t *testing.T) {
 	ctx, stub, identity := testCatalogContext()
 	bootstrapTest(t, ctx, stub)
@@ -167,7 +184,7 @@ func TestCatalogCAOrganizationCannotBeOverridden(t *testing.T) {
 	identity.attrs["medlog.location"] = "UBS-A"
 	identity.attrs["medlog.canFinanceRead"] = "true"
 	identity.attrs["medlog.canPurchase"] = "true"
-	// Every participant can read the other organization's public unit.
+	// Qualquer participante pode consultar a unidade pública da outra organização.
 	if _, err := c.GetUnit(ctx, "ALMOX"); err != nil {
 		t.Fatal(err)
 	}
@@ -183,6 +200,7 @@ func TestCatalogCAOrganizationCannotBeOverridden(t *testing.T) {
 	assertCode(t, err, "MEDLOG_FORBIDDEN")
 }
 
+// TestMedicationReplayCanonicalContentAndScopedReceipt confere a repetição canônica e o isolamento do recibo por autor.
 func TestMedicationReplayCanonicalContentAndScopedReceipt(t *testing.T) {
 	ctx, stub, identity := testCatalogContext()
 	bootstrapTest(t, ctx, stub)
@@ -235,7 +253,7 @@ func TestMedicationReplayCanonicalContentAndScopedReceipt(t *testing.T) {
 	identity.id = "operator-b"
 	_, err = c.GetOperation(ctx, medicationOp)
 	assertCode(t, err, "MEDLOG_NOT_FOUND")
-	// The same op ID belongs to a separate author namespace, but cannot replace a resource.
+	// Outro autor pode reutilizar o ID da operação, mas não substituir o recurso existente.
 	_, err = c.RegisterMedication(ctx, medicationOp, medicationID, medicationJSON)
 	assertCode(t, err, "MEDLOG_ALREADY_EXISTS")
 	if stub.writes != before {
@@ -243,6 +261,7 @@ func TestMedicationReplayCanonicalContentAndScopedReceipt(t *testing.T) {
 	}
 }
 
+// TestCatalogInvalidPayloadsAreRejectedInChaincode confere a recusa de cadastros malformados no contrato.
 func TestCatalogInvalidPayloadsAreRejectedInChaincode(t *testing.T) {
 	bad := []string{"", "null", "[]", medicationJSON + " {}", strings.Replace(medicationJSON, `"name":"Dipirona"`, `"name":null`, 1), strings.Replace(medicationJSON, `"name":"Dipirona"`, `"name":"Dipirona","name":"Outro"`, 1), strings.Replace(medicationJSON, `"unit":"comprimido"`, `"unit":"comprimido","role":"admin"`, 1), strings.Replace(medicationJSON, "500 mg", strings.Repeat("x", 81), 1), strings.Replace(medicationJSON, "500 mg", `a\nb`, 1), strings.Replace(medicationJSON, `"unit":"comprimido"`, `"unit":""`, 1)}
 	for n, payload := range bad {
@@ -265,6 +284,7 @@ func TestCatalogInvalidPayloadsAreRejectedInChaincode(t *testing.T) {
 	assertCode(t, err, "MEDLOG_VALIDATION")
 }
 
+// TestCatalogMissingRecordsAndInactiveUnit testa registros ausentes e unidade inativa.
 func TestCatalogMissingRecordsAndInactiveUnit(t *testing.T) {
 	ctx, stub, _ := testCatalogContext()
 	bootstrapTest(t, ctx, stub)
@@ -283,6 +303,7 @@ func TestCatalogMissingRecordsAndInactiveUnit(t *testing.T) {
 	assertCode(t, err, "MEDLOG_FORBIDDEN")
 }
 
+// TestContractMetadataBuildsWithCatalogMethods confere a geração de metadados com os métodos de catálogo.
 func TestContractMetadataBuildsWithCatalogMethods(t *testing.T) {
 	if _, err := contractapi.NewChaincode(&Contract{}); err != nil {
 		t.Fatal(err)

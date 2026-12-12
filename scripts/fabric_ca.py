@@ -1,8 +1,8 @@
-"""CA bootstrap following the pinned fabric-samples registerEnroll.sh workflow.
+"""Prepara a autoridade certificadora e as identidades da rede.
 
-Attributes use :ecert as documented by the official Fabric CA user's guide:
+Os atributos usam :ecert conforme o guia oficial do Fabric CA.
 https://hyperledger-fabric-ca.readthedocs.io/en/latest/users-guide.html#attribute-based-access-control
-No credentials are printed or exported into documentary evidence.
+As evidências omitem as credenciais.
 """
 import hashlib
 import json
@@ -27,11 +27,12 @@ OPERATORS = [
 
 
 def prepare_identities(runtime, project, offset, env, evidence):
-    """Create three independent local CA roots, then enroll MSP/TLS identities."""
+    """Cria três raízes certificadoras locais independentes e emite as credenciais MSP e TLS."""
     def execute(args, check=True):
+        """Executa o comando de administração da autoridade certificadora."""
         p = subprocess.run([str(x) for x in args], env=env, cwd=runtime, capture_output=True, text=True)
         if check and p.returncode:
-            # Client stderr may contain enrollment URLs/secrets. Keep diagnostics local only.
+            # Os diagnósticos ficam locais porque a saída de erro pode conter URLs e segredos de inscrição.
             error = runtime / "ca-bootstrap-error.log"
             error.write_text(p.stderr)
             error.chmod(0o600)
@@ -56,9 +57,8 @@ def prepare_identities(runtime, project, offset, env, evidence):
                 "attrs": {"hf.Registrar.Roles": "*", "hf.Registrar.DelegateRoles": "*", "hf.Registrar.Attributes": "*", "hf.Revoker": True, "hf.GenCRL": True, "hf.AffiliationMgr": True, "hf.IntermediateCA": True},
             }]},
             "db": {"type": "sqlite3", "datasource": "fabric-ca-server.db"},
-            # Explicit profiles from the fabric-ca default template. Without them the JSON config
-            # issues every certificate with KeyUsage CertSign/CRLSign only, which OpenSSL clients
-            # (Node gRPC used by the API) reject as a TLS server certificate.
+            # Sem os perfis explícitos do Fabric CA, o uso das chaves fica restrito a CertSign e CRLSign.
+            # Nesse caso, clientes OpenSSL como o gRPC da API recusam o certificado TLS do servidor.
             "signing": {
                 "default": {"usage": ["digital signature"], "expiry": "8760h"},
                 "profiles": {
@@ -68,7 +68,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
             },
         }
         config = home / "fabric-ca-server-config.yaml"
-        # JSON is a YAML subset accepted by Viper; registry avoids the CLI -b secret print.
+        # O Viper aceita JSON como YAML. O registro na configuração evita expor o segredo pela opção -b.
         config.write_text(json.dumps(server_config, indent=2))
         config.chmod(0o600)
         services[f"ca-{name}"] = {
@@ -93,6 +93,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
     execute(["docker", "compose", "-p", project, "-f", compose, "up", "-d"])
 
     def client(name, args, home=None, check=True):
+        """Chama o cliente da autoridade certificadora."""
         home = home or runtime / "ca-admins" / name
         inside = lambda p: "/work/" + str(p.relative_to(runtime))
         return execute([
@@ -102,6 +103,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
         ], check=check)
 
     def enroll(name, ident, destination, kind=None, hosts=None):
+        """Obtém o certificado da identidade registrada."""
         args = ["enroll", "-u", f"https://{ident}:{creds[name][ident]}@localhost:7054", "-M", "/work/" + str(destination.relative_to(runtime))]
         if kind:
             args += ["--enrollment.profile", kind]
@@ -110,6 +112,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
         client(name, args)
 
     def register(name, ident, kind, attrs=None):
+        """Registra a identidade e seus atributos na autoridade certificadora."""
         creds[name][ident] = secrets.token_hex(24)
         args = ["register", "-u", "https://localhost:7054", "--id.name", ident, "--id.secret", creds[name][ident], "--id.type", kind]
         if attrs:
@@ -117,6 +120,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
         client(name, args)
 
     def ou_config(msp):
+        """Gera a configuração das unidades organizacionais."""
         cert = next((msp / "cacerts").glob("*"))
         text = "NodeOUs:\n  Enable: true\n"
         for role in ["Client", "Peer", "Admin", "Orderer"]:
@@ -124,6 +128,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
         (msp / "config.yaml").write_text(text)
 
     def tls_files(folder):
+        """Prepara os certificados e as chaves de transporte."""
         for subdir, filename in [("tlscacerts", "ca.crt"), ("signcerts", "server.crt"), ("keystore", "server.key")]:
             shutil.copyfile(next((folder / subdir).glob("*")), folder / filename)
         (folder / "server.key").chmod(0o600)
@@ -144,7 +149,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
         domain = "example.com" if is_orderer else f"{name}.example.com"
         base = runtime / "organizations" / ("ordererOrganizations" if is_orderer else "peerOrganizations") / domain
         base.mkdir(parents=True)
-        # Organization MSP contains only public roots and NodeOU configuration.
+        # O MSP da organização contém apenas as raízes públicas e a configuração de NodeOU.
         msp = base / "msp"
         (msp / "cacerts").mkdir(parents=True)
         (msp / "tlscacerts").mkdir()
@@ -189,8 +194,7 @@ def prepare_identities(runtime, project, offset, env, evidence):
             for key_name, value in attrs.items():
                 assert f'"{key_name}":"{value}"' in decoded, f"Missing signed attribute {key_name}"
             certificates.append({"id": ident, "mspId": f"Org{org}MSP", "signedAttributes": attrs, "certificateSHA256": hashlib.sha256(cert.read_bytes()).hexdigest()})
-    # Enrollment is complete: ongoing CA services only need their own CA home.
-    # Remove the temporary client bootstrap mount before the final network starts.
+    # Após a emissão das credenciais, remova a montagem temporária do cliente antes de iniciar a rede.
     for service in services.values():
         service["volumes"] = [volume for volume in service["volumes"] if not volume.endswith(":/work")]
     compose.write_text(json.dumps(manifest, indent=2))

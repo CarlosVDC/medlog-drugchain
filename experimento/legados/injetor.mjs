@@ -1,6 +1,6 @@
 // Injetor de adulteração (Q1): UPDATE direto no SQLite de um legado, fora da aplicação.
 //
-// Regras de 03-desenho.md ("Catálogo Q1"):
+// Regras de adulteração dos dados de origem:
 // - altera um único campo de negócio e preserva a chave primária e o ID do evento;
 // - quantidade +1 na representação publicada, lote com sufixo "-x", validade +1 dia;
 // - a atualização afeta exatamente uma linha e resulta em valor efetivamente diferente;
@@ -11,9 +11,13 @@ import { sha256Texto } from './jcs.mjs';
 
 /** Expressões SQL de cada transformação, aplicadas à própria coluna. */
 export const TRANSFORMACOES = {
+  // Soma uma unidade à quantidade.
   quantidade: (coluna) => `${coluna} + 1`,
+  // Acrescenta o sufixo -x ao lote.
   lote: (coluna) => `${coluna} || '-x'`,
+  // Avança a validade em um dia.
   validade: (coluna) => `date(${coluna}, '+1 day')`,
+  // Mantém o valor original no controle.
   nula: (coluna) => coluna,
 };
 
@@ -60,10 +64,7 @@ export function sortear(candidatos, semente, grupo, k = 'registro') {
   return candidatos[D(semente, grupo, k) % candidatos.length];
 }
 
-/**
- * Lista os registros candidatos de um evento para um campo. Para campos de item,
- * quando o campo fixa o índice (itens[0]), só esse item é candidato.
- */
+// Lista os registros do evento que podem sofrer a alteração no campo escolhido.
 export function candidatos(caminhoBanco, tipo, campo, eventoId) {
   const { generico, indice } = analisarCampo(campo);
   const alvo = MAPA_CAMPOS[tipo]?.[generico];
@@ -79,12 +80,7 @@ export function candidatos(caminhoBanco, tipo, campo, eventoId) {
   } finally { db.close(); }
 }
 
-/**
- * Executa o UPDATE parametrizado numa transação SQLite própria e devolve a evidência da mudança.
- * `controle: true` usa a transformação nula (sem mudança semântica).
- * Lança ErroInjecao (com ROLLBACK) se a linha afetada não for exatamente uma ou se o valor
- * não mudar (alteração) ou mudar (controle).
- */
+// Aplica a alteração em uma transação SQLite e devolve a evidência da intervenção.
 export function injetar({ caminhoBanco, sistema, tipo, campo, chave, controle = false, relogio = () => process.hrtime.bigint() }) {
   const { generico } = analisarCampo(campo);
   const alvo = MAPA_CAMPOS[tipo]?.[generico];

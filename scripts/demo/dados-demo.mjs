@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// Confere, só com leituras na API, se os dados que os 4 passos da demonstração ao vivo precisam
-// estão no ledger. Usado por conferir.sh e no fim de preparar.sh. Sai com 0 se tudo confere.
+// Confere pela API se o ledger contém os dados necessários aos quatro passos da demonstração.
 //
 //   node scripts/demo/dados-demo.mjs            # completo (o rastreio do passo 3 leva ~20 s)
 //   node scripts/demo/dados-demo.mjs --rapido   # sem o rastreio completo: poucos segundos
@@ -16,9 +15,13 @@ const API = process.env.MEDLOG_API_URL || 'http://127.0.0.1:3000';
 const RUNTIME = process.env.MEDLOG_RUNTIME_DIR || join(homedir(), 'medlog-runtime', 'ca');
 const LEGADOS = process.env.MEDLOG_DEMO_LEGADOS || join(dirname(RUNTIME), 'demo-slide19');
 const cor = process.stdout.isTTY && !process.env.NO_COLOR;
+// Aplica cor quando o terminal permite.
 const pinta = (codigo, texto) => (cor ? `\x1b[${codigo}m${texto}\x1b[0m` : texto);
+// Mostra a verificação aprovada.
 const ok = (texto) => console.log('  ' + pinta(32, '✔ ' + texto));
+// Exibe a falha e incrementa o total.
 const falha = (texto) => { console.log('  ' + pinta(31, '✘ ' + texto)); falhas++; };
+// Destaca um aviso sem contar falha.
 const aviso = (texto) => console.log('  ' + pinta(33, '! ' + texto));
 let falhas = 0;
 const rapido = process.argv.includes('--rapido');
@@ -36,6 +39,7 @@ try {
   process.exit(1);
 }
 
+// Consulta a API para obter os dados da demonstração.
 async function call(perfil, metodo, caminho, corpo) {
   const headers = { Authorization: `Bearer ${tokens.get(perfil)}` };
   if (corpo !== undefined) headers['Content-Type'] = 'application/json';
@@ -88,7 +92,7 @@ if (original.status === 200 && original.body?.payloadHash?.confere === true && a
   ok(`passo 4 · integridade de ${ID.dispensacao2}: original confere (bloco ${original.body.blockNumber}), adulterado não confere`);
 } else falha(`passo 4 · integridade de ${ID.dispensacao2}: HTTP ${original.status}/${adulterado.status}`);
 
-// Extra: legados do slide 19 para o adulterar.sh (opcional).
+// Extra: legados da demonstração para o adulterar.sh (opcional).
 const bancos = ['s1.sqlite', 's2.sqlite', 's3.sqlite'].every((f) => existsSync(join(LEGADOS, f)));
 if (bancos) {
   const disp = await call('ubs-a', 'GET', '/v1/events/dispensacao-2508af-disp');

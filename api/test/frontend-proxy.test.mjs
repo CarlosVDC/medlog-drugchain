@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createFrontendServer, loadUiConfig } from '../../frontend/server.mjs';
 
+// Prepara o proxy e a API de teste.
 async function fixture(makeConfig) {
   const token = randomBytes(32).toString('base64url');
   const calls = [];
@@ -24,6 +25,7 @@ async function fixture(makeConfig) {
   const logs = [];
   const ui = createFrontendServer(config, (event) => logs.push(event)).listen(0, '127.0.0.1');
   await once(ui, 'listening');
+  // Executa uma requisição contra o proxy de teste.
   const call = (path, { method = 'GET', headers = {}, body } = {}) => new Promise((resolve, reject) => {
     const req = request({ hostname: '127.0.0.1', port: ui.address().port, method, path, headers: { host: '127.0.0.1:5173', ...headers } }, async (res) => {
       const chunks = []; for await (const chunk of res) chunks.push(chunk);
@@ -31,6 +33,7 @@ async function fixture(makeConfig) {
     });
     req.on('error', reject); req.end(body);
   });
+  // Encerra os servidores usados no teste.
   const close = async () => {
     ui.closeAllConnections(); api.closeAllConnections();
     await Promise.all([new Promise((resolve) => ui.close(resolve)), new Promise((resolve) => api.close(resolve))]);
@@ -179,6 +182,7 @@ test('BFF sem MEDLOG_UI_PROFILE_SWITCH mantém o perfil fixo e ignora o cabeçal
   } finally { await f.close(); }
 });
 
+// Cria a configuração privada do teste.
 async function privateConfig(identities, tokens) {
   const directory = await mkdtemp(join(tmpdir(), 'medlog-bff-profiles-'));
   const configPath = join(directory, 'config.json');
@@ -212,6 +216,7 @@ test('BFF com troca de perfil escolhe o token no servidor e recusa perfil descon
   const { directory, configPath } = await privateConfig([['almox-finance', 'Org1MSP'], ['ubs-a', 'Org2MSP'], ['network-reader', 'Org2MSP']], tokens);
   const f = await fixture(async (apiBase) => ({ ...(await loadUiConfig({ MEDLOG_API_CONFIG: configPath, MEDLOG_UI_PROFILE: 'almox-finance', MEDLOG_UI_PROFILE_SWITCH: '1' })), apiBase }));
   const secrets = Object.values(tokens);
+  // Detecta tokens expostos no texto da resposta.
   const leaks = (text) => secrets.some((token) => text.includes(token));
   try {
     const session = await f.call('/ui-api/session');
@@ -220,6 +225,7 @@ test('BFF com troca de perfil escolhe o token no servidor e recusa perfil descon
     assert.deepEqual(session.body.profileSwitch.profiles.map((profile) => profile.id), ['almox-finance', 'ubs-a', 'network-reader']);
     assert.ok(!leaks(session.text));
 
+    // Solicita a troca de perfil com os cabeçalhos de teste.
     const post = (body, headers = JSON_HEADERS) => f.call('/ui-api/session/profile', { method: 'POST', headers, body: JSON.stringify(body) });
     assert.equal((await post({ perfil: 'ubs-a' }, { 'content-type': 'application/json' })).status, 403, 'sem Origin');
     assert.equal((await post({ perfil: 'ubs-a' }, { ...ORIGIN, 'content-type': 'text/plain' })).status, 415);

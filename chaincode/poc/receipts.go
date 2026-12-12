@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -8,6 +7,7 @@ import (
 	"time"
 )
 
+// RegisterReceipt registra a entrada e seus dados financeiros privados.
 func (c *Contract) RegisterReceipt(ctx contractapi.TransactionContextInterface, op, id, med, batch, expiry string, q int64) (string, error) {
 	who, e := participant(ctx)
 	if e != nil {
@@ -60,6 +60,7 @@ func checkReceipt(ctx contractapi.TransactionContextInterface, id, med, batch, e
 	return unique(ctx, "entry:"+id)
 }
 
+// validFinance verifica os dados financeiros do recebimento.
 func validFinance(f Finance) bool {
 	return f.TotalCents > 0 && f.Currency == "BRL" && len(f.Salt) >= 32 && f.Supplier != "" && f.Document != ""
 }

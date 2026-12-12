@@ -7,8 +7,10 @@ import { eventHeading, replaceRoute, loading, softEmpty, focusResult } from './e
 import { openEventDetail } from './events-detail.js';
 
 let screen = null; let ticket = 0;
+// Converte a data do evento em valor numérico para ordenação.
 const time = record => { const value = Date.parse(record?.dataEvento ?? ''); return Number.isNaN(value) ? 0 : value; };
 
+// Monta a tela de rastreio e seus controles.
 export function mountTrace(main, params) {
   const initial = params.get('evento') ?? '';
   screen = document.createElement('div'); screen.className = 'event-screen';
@@ -25,6 +27,7 @@ export function mountTrace(main, params) {
   if (initial) run(initial);
 }
 
+// Carrega atalhos para iniciar um rastreio.
 async function loadShortcuts() {
   const target = screen.querySelector('#trace-shortcuts');
   try {
@@ -38,8 +41,10 @@ async function loadShortcuts() {
   } catch { if (target.isConnected) target.innerHTML = ''; }
 }
 
+// Percorre os vínculos e reúne os registros em uma lista.
 function flatten(list) {
   const output = [];
+  // Reúne o registro e seus vínculos percorrendo a árvore.
   const walk = node => { if (!node || typeof node !== 'object') return; const record = eventRecord(node) ?? node; output.push(record); for (const key of ['filhos', 'children', 'descendentes', 'ancestrais']) if (Array.isArray(node[key])) node[key].forEach(walk); };
   (Array.isArray(list) ? list : []).forEach(walk);
   const seen = new Set();
@@ -75,6 +80,7 @@ function buildTree(root, descendants) {
   return { children, edge };
 }
 
+// Exibe os dados de um nó do rastreio.
 function nodeCard(record, { edge = '', focus = false, cpfs } = {}) {
   if (record.oculto) return `<div class="trace-node hidden-node"><div class="trace-node-head">${typeBadge(record.tipo)}<span class="mono">${e(record.eventoId)}</span></div><p class="trace-summary">${icon('lock')}Evento de compra oculto para este perfil.</p></div>`;
   const cpf = cpfs?.get(record.eventoId) ?? privatePart(record)?.nucleo?.cpf;
@@ -85,12 +91,14 @@ function nodeCard(record, { edge = '', focus = false, cpfs } = {}) {
     <div class="trace-meta" data-node="${e(record.eventoId)}"><span>${icon('calendar')}${e(dateTime(record.dataEvento))}</span><span>${icon('units')}${e(record.unidade ?? '—')}</span>${cpf ? `<a class="patient-chip" href="#paciente?cpf=${encodeURIComponent(cpf)}">${icon('person')}${e(cpf)}</a>` : ''}</div>
   </div>`;
 }
+// Monta recursivamente um ramo do rastreio.
 function subtree(record, tree, cpfs, depth = 0) {
   const list = tree.children.get(record.eventoId) ?? [];
   if (!list.length || depth > 60) return '';
   return `<ul class="trace-tree">${list.map(child => `<li>${nodeCard(child, { edge: tree.edge.get(child.eventoId), cpfs })}${subtree(child, tree, cpfs, depth + 1)}</li>`).join('')}</ul>`;
 }
 
+// Consulta a origem e os vínculos do evento selecionado.
 async function run(id) {
   const result = screen.querySelector('#trace-result');
   if (!EVENT_ID_RE.test(id)) { result.innerHTML = `<div class="notice warning" role="alert">${icon('warning')}<p>Informe um identificador de evento válido (3 a 64 caracteres minúsculos).</p></div>`; return; }
@@ -107,6 +115,7 @@ async function run(id) {
   const descendants = flatten(data.descendentes).filter(item => item.eventoId !== root.eventoId);
   const tree = buildTree(root, descendants);
   const cpfs = new Map();
+  // Atualiza a árvore e os totais de dispensação da cadeia selecionada.
   const draw = () => {
     const dispensations = descendants.filter(item => item.tipo === 'DISPENSACAO');
     // Conta só as unidades vindas dos recebimentos desta cadeia: uma dispensação pode misturar lotes (FEFO).

@@ -11,10 +11,10 @@ import (
 
 var locationPattern = regexp.MustCompile(`^[A-Z][A-Z0-9-]{1,31}$`)
 
+// validLocationID confere o formato da localização.
 func validLocationID(id string) bool { return locationPattern.MatchString(id) }
 
-// Only a small flat object of text fields is accepted. Duplicate keys, unknown
-// fields and values silently coerced from null/numbers are rejected explicitly.
+// textObject exige um objeto plano de textos e rejeita campos repetidos ou desconhecidos.
 func textObject(raw string, limits map[string]int) (map[string]string, error) {
 	if len(raw) > 4096 || !utf8.ValidString(raw) {
 		return nil, validation("invalid catalog payload size or encoding")
@@ -63,6 +63,7 @@ func textObject(raw string, limits map[string]int) (map[string]string, error) {
 	return values, nil
 }
 
+// medicationInput valida os dados de cadastro do medicamento.
 func medicationInput(raw string) (MedicationInput, error) {
 	fields, err := textObject(raw, map[string]int{"name": 160, "activeIngredient": 160, "strength": 80, "dosageForm": 80, "unit": 40})
 	if err != nil {
@@ -71,6 +72,7 @@ func medicationInput(raw string) (MedicationInput, error) {
 	return MedicationInput{fields["name"], fields["activeIngredient"], fields["strength"], fields["dosageForm"], fields["unit"]}, nil
 }
 
+// unitInput valida os dados de cadastro da unidade.
 func unitInput(raw string) (UnitInput, error) {
 	fields, err := textObject(raw, map[string]int{"name": 160, "type": 5, "mspId": 32})
 	if err != nil {

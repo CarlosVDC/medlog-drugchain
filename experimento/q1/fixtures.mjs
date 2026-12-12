@@ -1,4 +1,4 @@
-// Preparação das fixtures da Q1 (03-desenho.md, "Rodadas e fixtures" e procedimento, passo 3).
+// Preparação das fixtures da Q1.
 //
 // Cada ocorrência tem medicamento, lote, referências, paciente e chaves idempotentes próprios,
 // derivados de "<run_id>:<id completo>:<rodada>:<papel>". A cadeia válida padrão requisita 3q,
@@ -11,18 +11,18 @@ export const MAX_TENTATIVAS = 4;
 export const CODIGOS_CONFLITO = [11, 12]; // MVCC_READ_CONFLICT, PHANTOM_READ_CONFLICT
 
 export class FalhaPreparacao extends Error {
+  // Anexa ao erro os pedidos feitos durante a preparação.
   constructor(mensagem, pedidos) { super(mensagem); this.pedidos = pedidos; }
 }
 
-/**
- * Prepara a fixture de um cenário até o evento-alvo e devolve os IDs, os pedidos e o alvo.
- * ctx: { runId, cenario, rodada, q, m, validade, legados: {S1,S2,S3}, apoio: {'almox-admin','ubs-a'} }
- */
+// Prepara o cenário até o evento-alvo e reúne os identificadores e pedidos realizados.
 export async function prepararFixture(ctx) {
   const { runId, cenario, rodada, q, m, validade, legados, apoio } = ctx;
+  // Deriva a chave de operação para cada papel do cenário.
   const chave = (papel) => chaveFixture(runId, cenario.id, rodada, papel);
   const pedidos = [];
   const ids = {};
+  // Exige a confirmação da operação e registra o resultado.
   const exigirValido = (papel, r, extra = {}) => {
     pedidos.push({ papel, ...extra, ...resumoResposta(r), ...(r.conciliacao ? { conciliacao: r.conciliacao } : {}) });
     const ok = (r.status === 201 || r.status === 200) && r.body?.status === 'VALID';
@@ -45,6 +45,7 @@ export async function prepararFixture(ctx) {
       return exigirValido(papel, r, { tentativa, operacaoId: chaveTentativa });
     }
   };
+  // Publica pelo sistema de origem e repete a tentativa em caso de conflito de validação.
   const publicar = (sistema, papel, eventoId) => comRetentativa(papel, async (k) => (await legados[sistema].publicar(eventoId, k)).resposta);
 
   // Medicamento exclusivo da ocorrência (catálogo, almox-admin).
@@ -80,6 +81,7 @@ export async function prepararFixture(ctx) {
   await publicar('S1', 'recebimento', ids.recebimento);
   if (cenario.tipo === 'RECEBIMENTO') return { ids, pedidos, alvo: { sistema: 'S1', eventoId: ids.recebimento }, lote };
 
+  // Monta o item de estoque vinculado ao lote e ao recebimento.
   const item = (quantidade) => ({ medicamentoId: ids.medicamento, lote, recebimentoId: ids.recebimento, quantidade });
   ids.envio = eventoIdDe('almoxarifado', chave('envio'));
   legados.S2.registrarEnvio({ eventoId: ids.envio, dataEvento: rfc3339Menos3(), responsavel: 'operador.s2', destino: 'UBS-A',

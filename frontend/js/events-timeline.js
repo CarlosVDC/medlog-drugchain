@@ -11,10 +11,14 @@ const FILTERS = ['tipo', 'unidade', 'medicamentoId', 'lote', 'recebimentoId', 'r
 const PAGE = 20;
 let screen = null; let filters = {}; let items = []; let bookmark = ''; let more = false; let ticket = 0;
 
+// Prepara o instante para o campo de hora local.
 const localValue = raw => { if (!raw) return ''; if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(raw)) return raw; const date = new Date(raw); return Number.isNaN(date.getTime()) ? '' : toLocalInput(date); };
+// Exibe a contagem de filtros ativos.
 const filterCount = () => { const total = Object.keys(filters).length; return total ? `${total} ${total === 1 ? 'ativo' : 'ativos'}` : 'nenhum ativo'; };
+// Converte o horário para RFC 3339 se ainda não houver fuso.
 const apiTime = raw => /[zZ]|[+-]\d{2}:\d{2}$/.test(raw) ? raw : toRfc3339(raw);
 
+// Monta os filtros e a lista cronológica de eventos.
 export function mountTimeline(main, params) {
   filters = Object.fromEntries(FILTERS.map(key => [key, params.get(key) ?? '']).filter(([, value]) => value));
   screen = document.createElement('div'); screen.className = 'event-screen';
@@ -44,8 +48,10 @@ export function mountTimeline(main, params) {
   const focus = params.get('evento');
   if (focus) openEventDetail(focus);
 }
+// Sincroniza a linha do tempo com o estado atual.
 export function updateTimeline() { if (!screen?.isConnected) return; refreshSelects(screen); renderList(); }
 
+// Aplica os filtros e reinicia a paginação.
 function applyFilters() {
   const form = screen.querySelector('#timeline-filters');
   filters = {};
@@ -54,6 +60,7 @@ function applyFilters() {
   screen.querySelector('.filter-count').textContent = filterCount();
   load(false);
 }
+// Busca uma página e descarta respostas desatualizadas.
 async function load(append) {
   const current = ++ticket;
   const body = screen.querySelector('#timeline-body');
@@ -77,6 +84,7 @@ async function load(append) {
     body.innerHTML = errorNotice(error, 'Não foi possível consultar os eventos.');
   }
 }
+// Apresenta os eventos carregados na linha do tempo.
 function renderList() {
   const body = screen.querySelector('#timeline-body');
   if (!body) return;
@@ -86,6 +94,7 @@ function renderList() {
   for (const item of items) { const key = dayLabel(item.dataEvento); if (!days.has(key)) days.set(key, []); days.get(key).push(item); }
   body.innerHTML = `<div class="timeline">${[...days].map(([day, list]) => `<section class="timeline-day" aria-label="${e(day)}"><h3 class="timeline-date">${e(day)}</h3><ol class="timeline-list">${list.map(timelineItem).join('')}</ol></section>`).join('')}</div>${more ? `<div class="load-more"><button class="button secondary" data-action="more">${icon('refresh')}Carregar mais eventos</button></div>` : ''}`;
 }
+// Monta o resumo de um evento na lista.
 function timelineItem(record) {
   const refs = Array.isArray(record.referencias) ? record.referencias : [];
   if (record.oculto) return `<li class="timeline-item group-oculto"><span class="timeline-dot" aria-hidden="true"></span><article class="timeline-card"><div class="timeline-head">${typeBadge(record.tipo)}<span class="muted">Evento oculto para este perfil</span></div></article></li>`;

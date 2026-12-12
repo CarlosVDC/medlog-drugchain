@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -10,6 +9,7 @@ import (
 
 var idPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
+// validID confere o formato do identificador.
 func validID(s string) error {
 	if !idPattern.MatchString(s) {
 		return validation("ID must be opaque 128-bit hexadecimal")
@@ -17,6 +17,7 @@ func validID(s string) error {
 	return nil
 }
 
+// quantity soma as quantidades dos intervalos alocados.
 func quantity(a []Allocation) int64 {
 	var q int64
 	for _, x := range a {
@@ -25,7 +26,7 @@ func quantity(a []Allocation) int64 {
 	return q
 }
 
-// consume removes explicit accounting intervals; a second consumption cannot find them.
+// consume remove os intervalos solicitados e impede que sejam consumidos novamente.
 func consume(available, wanted []Allocation) ([]Allocation, error) {
 	out := append([]Allocation{}, available...)
 	if len(wanted) == 0 {
@@ -63,10 +64,12 @@ func consume(available, wanted []Allocation) ([]Allocation, error) {
 	return out, nil
 }
 
+// businessDay determina a data de referência em UTC−3.
 func businessDay(seconds int64) string {
 	return time.Unix(seconds, 0).In(time.FixedZone("UTC-03", -3*60*60)).Format("2006-01-02")
 }
 
+// intersect calcula a parte comum dos intervalos.
 func intersect(parent []Allocation, child Allocation) []Allocation {
 	out := []Allocation{}
 	for _, a := range parent {
@@ -84,6 +87,7 @@ func intersect(parent []Allocation, child Allocation) []Allocation {
 	return out
 }
 
+// intervalCost subtrai os custos acumulados truncados nos dois extremos do intervalo.
 func intervalCost(total, q, start, end int64) int64 {
 	a := new(big.Int).Mul(big.NewInt(total), big.NewInt(end))
 	a.Quo(a, big.NewInt(q))

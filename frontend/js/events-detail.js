@@ -7,15 +7,19 @@ import {
   money, errorNotice, MOTIVOS_PERDA, MODALIDADES,
 } from './events-model.js';
 
+// Localiza a janela de detalhes do evento.
 const dialog = () => document.querySelector('#event-dialog');
 let ticket = 0;
 
 const COLLECTIONS = { financeAlmox: 'Financeira do almoxarifado (somente Org1)', patientsNetwork: 'Pacientes (Org1 e Org2)', eventsNetwork: 'Eventos da rede (Org1 e Org2)' };
+// Mantém o texto ou serializa o valor em JSON para exibição.
 const display = value => typeof value === 'string' ? value : JSON.stringify(value);
 
+// Monta a janela de detalhes com título e botão de fechar.
 function shell(title, subtitle, content) {
   return `<div class="dialog-heading"><div><div class="section-kicker">MEDLOG · EVENTO</div><h2 id="event-dialog-title">${title}</h2><p>${e(subtitle)}</p></div><button class="icon-button" data-event-close aria-label="Fechar janela">${icon('close')}</button></div>${content}`;
 }
+// Preenche e exibe o diálogo de evento.
 function show(markup) { const target = dialog(); target.innerHTML = markup; if (!target.open) target.showModal(); }
 
 /** Tabela de itens legível no celular (cada linha vira um cartão em telas estreitas). */
@@ -26,6 +30,7 @@ export function itemsTable(items, { showPrice = false } = {}) {
   return `<table class="data-table stack-table"><thead><tr><th>Medicamento</th>${hasLot ? '<th>Lote</th>' : ''}${hasReceipt ? '<th>Recebimento</th>' : ''}${hasExpiry ? '<th>Validade</th>' : ''}${hasSupplier ? '<th>Fornecedor</th>' : ''}${price ? '<th class="numeric">Preço unitário</th>' : ''}<th class="numeric">Quantidade</th></tr></thead><tbody>${items.map(item => `<tr><td data-label="Medicamento"><strong class="cell-strong">${e(medicationName(item.medicamentoId))}</strong></td>${hasLot ? `<td data-label="Lote">${item.lote ? `<span class="id-tag">${e(item.lote)}</span>` : '—'}</td>` : ''}${hasReceipt ? `<td data-label="Recebimento">${item.recebimentoId ? `<button class="link-button mono" data-open-event="${e(item.recebimentoId)}">${e(item.recebimentoId)}</button>` : '—'}</td>` : ''}${hasExpiry ? `<td data-label="Validade">${dateOnly(item.validade)}</td>` : ''}${hasSupplier ? `<td data-label="Fornecedor">${e(item.fornecedor ?? '—')}</td>` : ''}${price ? `<td data-label="Preço unitário" class="numeric">${money(item.precoUnitarioCentavos)}</td>` : ''}<td data-label="Quantidade" class="numeric"><strong>${number(item.quantidade)}</strong> <small>${e(medicationUnit(item.medicamentoId, item.quantidade))}</small></td></tr>`).join('')}</tbody></table>`;
 }
 
+// Exibe os campos públicos específicos do evento.
 function publicExtras(record) {
   const pub = record.nucleoPublico ?? {};
   const rows = [];
@@ -35,6 +40,7 @@ function publicExtras(record) {
   if (Array.isArray(pub.campos)) rows.push(detailItem('Campos corrigidos', pub.campos.join(', ') || '—'));
   return rows.join('');
 }
+// Monta a seção de dados privados disponíveis.
 function privateSection(record) {
   const part = privatePart(record);
   if (!part) {
@@ -57,6 +63,7 @@ function privateSection(record) {
     <details class="technical-details"><summary>Ver JSON do núcleo e do payload</summary><div class="json-pair"><div><h4>Núcleo</h4><pre class="json-preview small">${e(JSON.stringify(part.nucleo, null, 2))}</pre></div><div><h4>Payload</h4><pre class="json-preview small">${e(typeof part.payload === 'string' ? part.payload : JSON.stringify(part.payload, null, 2))}</pre></div></div></details>
     ${part.payloadText ? `<div class="inline-actions"><button class="button small secondary" data-copy-value="${e(part.payloadText)}" data-copy-label="Payload original">${icon('copy')}Copiar payload original</button></div>` : ''}`;
 }
+// Apresenta os dados da correção vinculada.
 function correctionCard(record) {
   const nucleo = privatePart(record)?.nucleo ?? {};
   const changes = nucleo.alteracoes && typeof nucleo.alteracoes === 'object' ? Object.entries(nucleo.alteracoes) : [];
@@ -67,6 +74,7 @@ function correctionCard(record) {
     <p class="correction-by">Feito por ${e(authorName(record.author ?? record.autor))} em ${e(fullDateTime(record.dataEvento))}</p></li>`;
 }
 
+// Busca o evento e exibe seus detalhes.
 export async function openEventDetail(eventoId) {
   const current = ++ticket;
   show(shell(e(eventoId), 'Consultando o registro…', `<div class="dialog-content"><div class="loading-state" role="status"><span class="spinner"></span>Consultando o evento na rede…</div></div>`));
@@ -101,6 +109,7 @@ export async function openEventDetail(eventoId) {
   show(shell(e(typeLabel(record.tipo)), record.eventoId, content));
 }
 
+// Configura as ações da janela de evento.
 export function initializeEventDialog() {
   const target = dialog();
   if (!target) return;
@@ -113,6 +122,7 @@ export function initializeEventDialog() {
   // Clique no fundo do diálogo fecha, como o Escape.
   target.addEventListener('mousedown', event => { if (event.target === target) target.close(); });
 }
+// Copia o conteúdo associado ao botão para a área de transferência.
 export const copyHandler = async (button) => {
   try { await navigator.clipboard.writeText(button.dataset.copyValue); notify(`${button.dataset.copyLabel ?? 'Valor'} copiado.`); }
   catch { notify('Não foi possível copiar. Selecione o texto manualmente.', 'info'); }

@@ -9,7 +9,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
-// Consultas evaluate dos eventos (docs/eventos.md, seção 4). Eventos de compra
+// Consultas evaluate dos eventos. Eventos de compra
 // (restrictedEvent) só aparecem para canPurchase, canApprove ou canFinanceRead.
 // Isso é controle de acesso do contrato: o estado público continua replicado
 // em todos os peers do canal.
@@ -34,7 +34,7 @@ type eventView struct {
 }
 
 // canReadCollection decide se o chamador recebe a parte privada. Ambas as
-// organizações participam de eventsNetwork e patientsNetwork (decisão D04).
+// organizações participam de eventsNetwork e patientsNetwork.
 func canReadCollection(who Identity, collection string) bool {
 	if collection == colFinance {
 		return who.MSPID == "Org1MSP" && canSeePurchases(who)
@@ -42,6 +42,7 @@ func canReadCollection(who Identity, collection string) bool {
 	return true
 }
 
+// visibleEvent aplica as restrições de visibilidade ao evento.
 func visibleEvent(ctx contractapi.TransactionContextInterface, who Identity, eventoID string) (EventRecord, error) {
 	var rec EventRecord
 	if !validEventID(eventoID) {
@@ -56,6 +57,7 @@ func visibleEvent(ctx contractapi.TransactionContextInterface, who Identity, eve
 	return rec, nil
 }
 
+// GetEvent consulta um evento respeitando as permissões do participante.
 func (c *Contract) GetEvent(ctx contractapi.TransactionContextInterface, eventoID string) (string, error) {
 	who, err := participant(ctx)
 	if err != nil {
@@ -279,7 +281,7 @@ func queryEventRecordsUpTo(ctx contractapi.TransactionContextInterface, selector
 	return rows, false, nil
 }
 
-// traceNode serializa um nó; eventos restritos viram {eventoId, tipo, oculto}.
+// traceNode monta o nó com os vínculos e oculta dados de compra de quem não tem acesso.
 func traceNode(rec EventRecord, who Identity, linkedTo, relation string) (map[string]any, error) {
 	node := map[string]any{"eventoId": rec.EventoID, "tipo": rec.Tipo, "oculto": true}
 	if !restrictedEvent(rec) || canSeePurchases(who) {
@@ -305,12 +307,7 @@ type traceEdge struct {
 	relation string
 }
 
-// traceChildren devolve quem referencia o evento e, para RECEBIMENTO, as
-// saídas que consomem o recebimento em qualquer unidade. Cada saída é ligada
-// ao recebimento (consumo na própria unidade) ou à confirmação da remessa que
-// trouxe o estoque, conforme a procedência gravada nas alocações.
-// Acima de traceLimit filhos, devolve os primeiros e indica truncamento, em vez
-// de recusar o rastreio inteiro (docs/eventos.md, seção 8).
+// traceChildren reúne referências ao evento e saídas vinculadas ao recebimento. Indica se alguma consulta excedeu o limite.
 func traceChildren(ctx contractapi.TransactionContextInterface, rec EventRecord) ([]traceEdge, bool, error) {
 	edges := []traceEdge{}
 	refs, truncated, err := queryEventRecordsUpTo(ctx, map[string]any{"docType": "event", "referencias": map[string]any{"$elemMatch": map[string]string{"$eq": rec.EventoID}}}, traceLimit)
@@ -457,9 +454,7 @@ type PositionItem struct {
 	Quantidade    int64  `json:"quantidade"`
 }
 
-// GetPositionAt reconstrói o estoque da unidade com os eventos gravados no
-// ledger até ate (recordedAt, não dataEvento). Remessas em trânsito não
-// pertencem nem à origem nem ao destino, como em GetInventory.
+// GetPositionAt reconstitui o estoque por recordedAt até o instante solicitado, excluindo remessas em trânsito.
 func (c *Contract) GetPositionAt(ctx contractapi.TransactionContextInterface, unidade, ate string) (string, error) {
 	if _, err := participant(ctx); err != nil {
 		return "", err

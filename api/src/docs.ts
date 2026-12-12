@@ -7,6 +7,7 @@ const require = createRequire(import.meta.url);
 const assets = dirname(require.resolve('swagger-ui-dist/package.json'));
 const specification = fileURLToPath(new URL('../../openapi.json', import.meta.url));
 
+// Publica a documentação HTTP da API.
 export function registerDocs(app: Express): void {
   app.get('/openapi.json', (_request, response) => response.sendFile(specification));
   app.get(['/docs', '/docs/'], (_request, response) => response.type('html').send(`<!doctype html>

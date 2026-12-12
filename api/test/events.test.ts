@@ -19,7 +19,7 @@ import { OperationStore } from '../src/operation-store.js';
 const op = '1'.repeat(32);
 const op2 = '2'.repeat(32);
 const dipirona = '0123456789abcdef0123456789abcdef';
-// Cenário de referência (docs/eventos.md, seção 6): empenho A do processo de compra da dipirona.
+// Cenário de referência: empenho A do processo de compra da dipirona.
 const empenho = {
   envelope: { eventoId: 'compras-emp-2026-0007', tipo: 'EMPENHO', versao: 1, sistemaOrigem: 'compras', dataEvento: '2026-08-28T10:15:00-03:00',
     unidade: 'ALMOX', referencias: ['compras-proc-2026-0012'], responsavelDeclarado: 'maria.compras' },
@@ -40,20 +40,27 @@ class TestLedger implements CatalogLedger, EventLedger {
   evaluations: { method: EventQueryMethod; args: string[] }[] = [];
   proposals: { args: RecordEventArguments; transient: { nucleo: string; payload: string } }[] = [];
   blockQueries: string[] = [];
+  // Devolve uma página vazia do catálogo.
   async list() { return { items: [], bookmark: '', fetchedRecordsCount: 0 }; }
+  // Simula uma localização sem estoque.
   async getInventory(_operatorId: string, location: string) { return { location, items: [] }; }
+  // Simula um cadastro ausente.
   async get() { return undefined; }
+  // Falha se o teste tentar cadastrar recursos.
   async prepare(): Promise<PreparedWrite> { throw new Error('não usado'); }
+  // Busca o recibo simulado da operação.
   async getOperation(operatorId: string, operationId: string) {
     if (this.unavailable) throw new Error('UNAVAILABLE');
     const value = this.operations.get(operatorId + operationId);
     if (!value) throw new ApiError(404, 'NOT_FOUND', 'Ausente');
     return value;
   }
+  // Simula o resultado da validação ou falha da rede.
   async status() {
     if (this.unavailable) throw new Error('UNAVAILABLE');
     return { successful: !this.invalid, code: this.invalid ? 11 : 0 };
   }
+  // Simula o endosso e o envio de um evento.
   async prepareEvent(operatorId: string, args: RecordEventArguments, transient: RecordEventTransient): Promise<PreparedWrite> {
     if (this.prepareError) throw new Error(this.prepareError + ': diagnóstico privado nunca exposto');
     const nucleo = Buffer.from(transient.nucleo).toString('utf8');
@@ -64,6 +71,7 @@ class TestLedger implements CatalogLedger, EventLedger {
     this.proposals.push({ args, transient: { nucleo, payload } });
     const [operationId, envelopeJson, payloadHash, nucleoHash] = args;
     const envelope = JSON.parse(envelopeJson) as Record<string, unknown>;
+    // Simula o envio do evento e o retorno da confirmação.
     return { transactionId: 'b'.repeat(64), submit: async () => {
       this.count++;
       if (this.submitTransportError) throw new Error('SUBMIT_TRANSPORT_LOST');
@@ -72,12 +80,14 @@ class TestLedger implements CatalogLedger, EventLedger {
         this.events.set(envelope.eventoId as string, { docType: 'event', ...envelope, nucleoPublico: {}, payloadHash, nucleoHash, colecao: 'financeAlmox',
           recordedAt: '2026-08-28T13:15:02Z', transactionId: 'b'.repeat(64), author: { mspId: 'Org1MSP', id: 'x509::CN=almox-admin' } });
       }
+      // Simula confirmação, invalidação ou expiração do prazo.
       return { commitBytes: 'private-base64', status: async () => {
         if (this.timeout) throw new Error('DEADLINE');
         return { successful: !this.invalid, code: this.invalid ? 11 : 0 };
       } };
     } };
   }
+  // Registra a consulta e simula a resposta do contrato.
   async evaluateEvent(_operatorId: string, method: EventQueryMethod, args: string[]) {
     this.evaluations.push({ method, args });
     if (method === 'GetEvent') {
@@ -87,6 +97,7 @@ class TestLedger implements CatalogLedger, EventLedger {
     }
     return { method, args };
   }
+  // Registra a busca de bloco e simula o resultado.
   async blockNumber(_operatorId: string, transactionId: string) {
     this.blockQueries.push(transactionId);
     if (this.block instanceof Error) throw this.block;
@@ -94,6 +105,7 @@ class TestLedger implements CatalogLedger, EventLedger {
   }
 }
 
+// Monta a API para testar eventos.
 async function fixture() {
   const directory = await mkdtemp(join(tmpdir(), 'medlog-events-test-'));
   const store = await OperationStore.open(directory);
@@ -102,9 +114,11 @@ async function fixture() {
   const catalog = new CatalogService(ledger, store, operations);
   const events = new EventService(ledger, operations);
   return { directory, store, ledger, operations, catalog, events,
+    // Fecha o diário e remove a pasta temporária.
     cleanup: async () => { await store.close(); await rm(directory, { recursive: true, force: true }); } };
 }
 
+// Executa uma requisição contra a API de teste.
 async function http(f: Awaited<ReturnType<typeof fixture>>) {
   const tokens = [randomBytes(32).toString('base64url'), randomBytes(32).toString('base64url')];
   const operators = tokens.map((token, i) => ({ id: i ? 'ubs-a' : 'almox-admin', tokenSha256: createHash('sha256').update(token).digest('hex') })) as OperatorConfig[];
@@ -113,10 +127,12 @@ async function http(f: Awaited<ReturnType<typeof fixture>>) {
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const headers = { authorization: `Bearer ${tokens[0]}`, 'content-type': 'application/json', 'idempotency-key': op };
+  // Fecha as conexões e aguarda o encerramento do servidor de teste.
   const close = async () => { server.closeAllConnections(); await new Promise<void>((resolve) => server.close(() => resolve())); };
   return { base, headers, tokens, logs, close };
 }
 
+// Interpreta os bits hexadecimais como número de precisão dupla.
 function bits(hex: string): number {
   const view = new DataView(new ArrayBuffer(8));
   view.setBigUint64(0, BigInt('0x' + hex));
@@ -124,12 +140,12 @@ function bits(hex: string): number {
 }
 
 test('JCS reproduz os vetores aplicáveis do RFC 8785', () => {
-  // Seção 3.2.3: ordenação por unidades UTF-16 (o emoji, substituto 0xD83D, vem antes de U+FB33).
+  // Ordenação por unidades UTF-16 (o emoji, substituto 0xD83D, vem antes de U+FB33).
   const sorting = { '€': 'Euro Sign', '\r': 'Carriage Return', 'דּ': 'Hebrew Letter Dalet With Dagesh', '1': 'One',
     '😀': 'Emoji: Grinning Face', '\u0080': 'Control', 'ö': 'Latin Small Letter O With Diaeresis' };
   assert.equal(canonicalize(sorting), '{"\\r":"Carriage Return","1":"One","\u0080":"Control","ö":"Latin Small Letter O With Diaeresis",' +
     '"€":"Euro Sign","😀":"Emoji: Grinning Face","דּ":"Hebrew Letter Dalet With Dagesh"}');
-  // Seção 3.2.2: exemplo completo de entrada/saída.
+  // Exemplo de entrada e saída na serialização canônica.
   // Escapes unicode montados por partes para que a entrada contenha o texto do RFC, não os caracteres já decodificados.
   const u = (hex: string) => '\\' + 'u' + hex;
   const input = '{"numbers":[333333333.33333329,1E30,4.50,2e-3,0.000000000000000000000000001],"string":"' + u('20ac') + '$' + u('000F') + u('000a') +
@@ -184,7 +200,9 @@ test('hashes enviados correspondem aos bytes transient canônicos, independentem
 });
 
 test('validação de formato do envelope e do corpo', () => {
+  // Monta o corpo de teste com o envelope e os campos adicionais.
   const body = (envelope: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ ...empenho, envelope: { ...empenho.envelope, ...envelope }, ...extra });
+  // Confere se a validação rejeita o evento com o status esperado.
   const rejects = (value: unknown, status = 400) => assert.throws(() => eventInput(value), (error: unknown) => error instanceof ApiError && error.status === status, JSON.stringify(value)?.slice(0, 120));
   const withoutReferences = { ...empenho.envelope } as Record<string, unknown>;
   delete withoutReferences.referencias;
@@ -278,6 +296,7 @@ test('POST /v1/events: criação, repetição, Location, erros do contrato e cor
   const f = await fixture();
   const h = await http(f);
   try {
+    // Envia o corpo ao endpoint de registro de eventos.
     const post = (body: unknown, headers: Record<string, string> = h.headers) => fetch(h.base + '/v1/events', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) });
     const created = await post(empenho);
     assert.equal(created.status, 201);
@@ -325,6 +344,7 @@ test('verify recalcula os hashes, compara com o registro público e não escreve
   try {
     await f.events.record('almox-admin', op, eventInput(empenho));
     const count = f.ledger.count;
+    // Solicita a verificação do empenho de teste.
     const verify = (body: unknown) => fetch(h.base + '/v1/events/compras-emp-2026-0007/verify', { method: 'POST', headers: { authorization: h.headers.authorization, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     const expected = eventInput(empenho);
     const ok = await verify({ payload: { valorTotalCentavos: 7200, observacao: 'Empenho do pregão 12/2026', anexos: ['nota-empenho.pdf'] }, nucleo: empenho.nucleo });
@@ -350,6 +370,7 @@ test('verify recalcula os hashes, compara com o registro público e não escreve
 test('consultas repassam ao contrato os argumentos na ordem da especificação', async () => {
   const f = await fixture();
   const h = await http(f);
+  // Consulta a rota de teste com as credenciais do operador.
   const get = async (path: string) => {
     const response = await fetch(h.base + path, { headers: { authorization: h.headers.authorization } });
     assert.equal(response.status, 200, path);
@@ -416,9 +437,11 @@ test('rotas de eventos exigem Bearer válido e respeitam erros do contrato nas c
         assert.equal(response.headers.get('www-authenticate'), 'Bearer');
       }
     }
+    // Simula uma recusa de acesso pelo contrato.
     f.ledger.evaluateEvent = async () => { throw new Error('MEDLOG_FORBIDDEN: segredo'); };
     const denied = await fetch(h.base + '/v1/purchases/compras-proc-2026-0012/balance', { headers: { authorization: `Bearer ${h.tokens[1]}` } });
     assert.equal(denied.status, 403);
+    // Simula indisponibilidade da conexão.
     f.ledger.evaluateEvent = async () => { throw new Error('connection refused'); };
     assert.equal((await fetch(h.base + '/v1/events', { headers: { authorization: h.headers.authorization } })).status, 503);
     assert.equal(f.ledger.proposals.length, 0);

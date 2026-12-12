@@ -23,16 +23,20 @@ API_URL=http://127.0.0.1:3000
 BFF_URL=http://127.0.0.1:5173
 NPM="$ROOT/.local/npm/node_modules/npm/bin/npm-cli.js"
 EXPECTED_CONTAINERS=10
-# Evidência da rede: a criação/deploy vai para o Git; start/stop rotineiros, para o runtime
-# (nunca sobrescreve evidencias/ca, que é histórica).
+# Por padrão, a criação grava evidências no projeto e as reinicializações usam o diretório da rede.
 EVIDENCE_REPO="${MEDLOG_NETWORK_EVIDENCE:-$ROOT/evidencias/experimento/rede-ca}"
 export MEDLOG_NETWORK_EVIDENCE="${MEDLOG_NETWORK_EVIDENCE:-$RUNTIME/evidencias/rede-ca}"
 
+# Identifica as mensagens do ambiente no terminal.
 log() { printf '[ambiente] %s\n' "$*"; }
+# Exibe o motivo da falha e encerra o script.
 die() { printf '[ambiente] ERRO: %s\n' "$*" >&2; exit 1; }
 
+# Conta os contêineres do projeto conforme os filtros.
 containers() { docker ps "$@" -q --filter "label=com.docker.compose.project=$PROJECT" | wc -l | tr -d ' '; }
+# Confere a saúde da API.
 api_up() { curl -fsS -m 3 "$API_URL/health" 2>/dev/null | grep -q '"up"'; }
+# Verifica se a interface responde com HTTP 200.
 bff_up() { [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "$BFF_URL/" 2>/dev/null)" = 200 ]; }
 
 # PID do processo node que escuta na porta, só se o comando for o esperado (evita matar outro projeto).
@@ -43,12 +47,14 @@ listener_pid() {
   done
 }
 
+# Repete a verificação até o sucesso ou o fim do prazo.
 wait_for() {
   local what=$1 check=$2 tries=${3:-60}
   for _ in $(seq "$tries"); do $check && return 0; sleep 1; done
   die "$what não respondeu a tempo (ver logs em $RUNTIME)."
 }
 
+# Cria ou retoma a rede Fabric e verifica a instalação do contrato.
 network_up() {
   command -v docker >/dev/null || die "Docker não encontrado."
   docker info >/dev/null 2>&1 || die "Docker (OrbStack) não está ligado."
@@ -80,6 +86,7 @@ network_up() {
   fi
 }
 
+# Inicia a API do experimento.
 api_start() {
   python3 "$ROOT/scripts/experimento/identidades-sistema.py"
   if [ ! -f "$RUNTIME/api/config.json" ]; then
@@ -109,12 +116,14 @@ api_start() {
   fi
 }
 
+# Carrega os dados iniciais da execução.
 seed() {
   [ "${MEDLOG_SKIP_SEED:-0}" = 1 ] && { log "Seed ignorado (MEDLOG_SKIP_SEED=1)"; return; }
   log "Semeando o cenário de referência (idempotente)"
   MEDLOG_SEED_EVIDENCE_DIR="${MEDLOG_SEED_EVIDENCE_DIR:-$RUNTIME/evidencias}" node "$ROOT/scripts/seed-demo-eventos.mjs" | tail -n 12
 }
 
+# Encerra o processo Node do serviço indicado.
 stop_node() {
   local name=$1 port=$2 pattern=$3 pid
   pid=$(listener_pid "$port" "$pattern")
@@ -128,6 +137,7 @@ stop_node() {
   fi
 }
 
+# Mostra o estado dos serviços do experimento.
 status() {
   echo "Runtime: $RUNTIME $( [ -d "$RUNTIME" ] && echo '(presente)' || echo '(ausente)')"
   echo "Containers $PROJECT: $(containers) no ar de $(containers -a) ($EXPECTED_CONTAINERS esperados)"

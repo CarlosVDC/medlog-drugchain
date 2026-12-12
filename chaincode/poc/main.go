@@ -1,10 +1,10 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
+// main inicializa o contrato e inicia o chaincode.
 func main() {
 	cc, e := contractapi.NewChaincode(&Contract{})
 	if e != nil {

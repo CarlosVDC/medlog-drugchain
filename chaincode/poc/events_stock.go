@@ -6,9 +6,10 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
-// Estoque e dispensação (docs/eventos.md, seção 3.2). As saídas reutilizam
+// Estoque e dispensação. As saídas reutilizam
 // stock:<loc>, Allocation, Movement e Patient dos métodos anteriores.
 
+// validStockItems valida as linhas de movimentação do estoque.
 func validStockItems(items []stockItem) error {
 	if len(items) < 1 || len(items) > maxEventItems {
 		return validation("quantidade de itens inválida")
@@ -22,12 +23,8 @@ func validStockItems(items []stockItem) error {
 	return nil
 }
 
-// selectFEFO escolhe, para cada item, intervalos da unidade que atendem ao
-// filtro, em ordem de validade (empate por entryId, procedência e início).
-// Só considera entradas criadas por RECEBIMENTO, para que posição e rastreio
-// reconstruídos pelos eventos permaneçam coerentes. Vencidos ficam de fora,
-// exceto quando allowExpired (PERDA por VENCIMENTO). Devolve as alocações e
-// o resumo público com uma linha por recebimento consumido.
+// selectFEFO prioriza os recebimentos que vencem primeiro e resume o consumo por entrada.
+// Só admite estoque vencido na baixa por vencimento.
 func selectFEFO(ctx contractapi.TransactionContextInterface, loc string, items []stockItem, day string, allowExpired bool) ([]Allocation, []PublicItem, error) {
 	remaining, err := stock(ctx, loc)
 	if err != nil {
@@ -99,6 +96,7 @@ func selectFEFO(ctx contractapi.TransactionContextInterface, loc string, items [
 	return chosen, public, nil
 }
 
+// recordTransferSend registra a saída da remessa na origem.
 func recordTransferSend(in *eventInput) error {
 	var n transferNucleus
 	if err := strictDecode(in.nucleo, maxNucleoBytes, &n); err != nil {
@@ -129,6 +127,7 @@ func recordTransferSend(in *eventInput) error {
 	return nil
 }
 
+// recordTransferConfirm registra a entrada da remessa no destino.
 func recordTransferConfirm(in *eventInput) error {
 	var n emptyNucleus
 	if err := strictDecode(in.nucleo, maxNucleoBytes, &n); err != nil {
@@ -154,6 +153,7 @@ func recordTransferConfirm(in *eventInput) error {
 	return nil
 }
 
+// recordDispensation registra a entrega ao paciente e a baixa do estoque.
 func recordDispensation(in *eventInput) error {
 	var n dispenseNucleus
 	if err := strictDecode(in.nucleo, maxNucleoBytes, &n); err != nil {
@@ -181,6 +181,7 @@ func recordDispensation(in *eventInput) error {
 	return nil
 }
 
+// recordLoss registra a baixa por perda.
 func recordLoss(in *eventInput) error {
 	var n lossNucleus
 	if err := strictDecode(in.nucleo, maxNucleoBytes, &n); err != nil {

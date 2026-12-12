@@ -22,8 +22,7 @@ type Inventory struct {
 	Items    []InventoryItem `json:"items"`
 }
 
-// GetInventory reports custody by receipt, preserving lot and medication identity.
-// It never joins finance/patient collections or sums unlike medication units.
+// GetInventory agrupa o estoque por recebimento, preservando o lote e o medicamento.
 func (c *Contract) GetInventory(ctx contractapi.TransactionContextInterface, location string) (string, error) {
 	if _, err := participant(ctx); err != nil {
 		return "", err
@@ -61,7 +60,7 @@ func (c *Contract) GetInventory(ctx contractapi.TransactionContextInterface, loc
 			item = InventoryItem{EntryID: entry.ID, MedicationID: entry.Medication, BatchCode: entry.Batch, Expiry: entry.Expiry}
 		}
 		quantity := allocation.End - allocation.Start
-		// Receipt-bound accumulation also avoids overflow without floating point.
+		// Limitar a soma ao total recebido evita estouro sem recorrer a ponto flutuante.
 		if item.Quantity > entry.Quantity-quantity {
 			return "", fmt.Errorf("inventory exceeds receipt quantity")
 		}

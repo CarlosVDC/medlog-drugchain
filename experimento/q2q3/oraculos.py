@@ -18,24 +18,29 @@ IMPRESSAO = (
 
 
 def exigir(condicao, motivo):
+    """Interrompe a verificação se a condição falhar."""
     if not condicao:
         raise RuntimeError(motivo)
 
 
 def soma(evento):
+    """Extrai a quantidade do recebimento ou do primeiro item."""
     nucleo = evento.corpo["nucleo"]
     return nucleo["quantidade"] if evento.tipo == RECEBIMENTO else nucleo["itens"][0]["quantidade"]
 
 
 def impressao(registro):
+    """Calcula a impressão usada para comparar registros."""
     return {k: registro[k] for k in IMPRESSAO}
 
 
 def leitor_evento(evento):
+    """Escolhe uma identidade com acesso ao evento."""
     return COMPRAS if evento.tipo in TIPOS_COMPRA or evento.tipo == CORRECAO else evento.identidade
 
 
 def confere_registro(evento, registro, recibo, autores):
+    """Confere o registro publicado contra o evento esperado."""
     envelope = evento.corpo["envelope"]
     return (
         registro is not None
@@ -54,22 +59,27 @@ class Resposta:
 
     @property
     def codigo(self):
+        """Obtém o código informado na resposta."""
         return (self.corpo or {}).get("error", {}).get("code")
 
     @property
     def commit(self):
+        """Extrai o estado de confirmação se reconhecido."""
         estado = (self.corpo or {}).get("status")
         return estado if estado in {"VALID", "INVALID", "UNKNOWN"} else None
 
     @property
     def transacao(self):
+        """Recupera o identificador de transação da resposta."""
         return (self.corpo or {}).get("transactionId")
 
     @property
     def ausente(self):
+        """Verifica se a consulta comprova ausência do registro."""
         return (self.http, self.codigo) == (404, "NOT_FOUND")
 
     def valido(self, chave, recurso, identificador):
+        """Confere a confirmação e o vínculo do recibo com o recurso."""
         corpo = self.corpo or {}
         return (
             self.http in (200, 201) and self.commit == "VALID" and bool(self.transacao)
@@ -80,6 +90,7 @@ class Resposta:
 
 
 def classificar(cenario, resposta, ausente, preservado, efeito_valido, sonda_ok=True):
+    """Classifica a ocorrência pelas evidências e pelo resultado esperado."""
     if resposta.commit == "INVALID" or resposta.codigo in DOMINIO:
         if not cenario.recusa:
             return "divergente", None, cenario.classe == "controle", "Ação autorizada recusada"
@@ -103,6 +114,7 @@ class Estado:
     """Compara apenas o medicamento, o processo e o paciente da ocorrência."""
 
     def __init__(self, fixture, eventos_adicionais=()):
+        """Delimita os dados de estoque, compra e paciente a observar."""
         self.f = fixture
         self.eventos = {ev.id: ev for ev in [*fixture.preparo, fixture.alvo, *eventos_adicionais]}
         self.tipo = fixture.alvo.tipo
@@ -116,9 +128,11 @@ class Estado:
         )
 
     def estoque_inicial(self):
+        """Monta a posição de partida do estoque."""
         return {unidade: {} for unidade in UNIDADES} if self.tipo in ESTOQUE else None
 
     def esperado(self, eventos):
+        """Projeta os efeitos dos eventos sobre o estado inicial."""
         estoque = self.estoque_inicial()
         compra = None
         historico = [] if self.tem_historico else None
@@ -178,6 +192,7 @@ class Estado:
         return {"estoque": estoque, "compra": compra, "historico": historico}
 
     def _linha_estoque(self, entrada, quantidade):
+        """Obtém a linha de estoque relevante para a comparação."""
         nucleo = self.entradas[entrada].corpo["nucleo"]
         return {
             "entryId": entrada, "medicationId": self.f.medicamento, "batchCode": nucleo["lote"],
@@ -186,6 +201,7 @@ class Estado:
         }
 
     def observar(self, api):
+        """Consulta o estado dos recursos afetados pelo cenário."""
         estoque = self.estoque_inicial()
         if estoque is not None:
             for unidade, identidade in UNIDADES.items():

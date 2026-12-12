@@ -6,6 +6,7 @@ import { CatalogService } from './catalog-service.js';
 import { EventService } from './event-service.js';
 import { OperationRunner } from './operation-runner.js';
 
+// Inicializa os serviços e põe a API em escuta.
 export async function start(): Promise<void> {
   const configPath = process.env.MEDLOG_API_CONFIG;
   if (!configPath) throw new Error('MEDLOG_API_CONFIG obrigatório.');
@@ -27,6 +28,7 @@ export async function start(): Promise<void> {
   });
   server.on('listening', () => process.stdout.write(JSON.stringify({ event: 'listening', host: config.host, port: config.port }) + '\n'));
   let stopping = false;
+  // Encerra o servidor e libera as conexões e o diário uma única vez.
   const stop = () => {
     if (stopping) return;
     stopping = true;

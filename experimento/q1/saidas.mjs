@@ -1,4 +1,4 @@
-// Formato das saídas (03-desenho.md, "Saídas e rastreabilidade").
+// Formato das saídas.
 import { appendFileSync, closeSync, fsyncSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 
 export const COLUNAS_CSV = ['execucao_id', 'cenario_id', 'rodada', 'semente', 'ordem', 'questao', 'classe', 'sistema', 'identidade', 'msp', 'unidade', 'tipo_evento',
@@ -16,6 +16,7 @@ export function campoCsv(valor) {
   return /[",\n\r]/.test(texto) ? '"' + texto.replace(/"/g, '""') + '"' : texto;
 }
 
+// Serializa os campos de um registro em CSV.
 export function linhaCsv(registro) {
   const extras = Object.keys(registro).filter((k) => !COLUNAS_CSV.includes(k));
   if (extras.length) throw new Error(`Colunas fora do protocolo: ${extras.join(', ')}`);
@@ -52,12 +53,10 @@ export function anexarDuravel(caminho, texto) {
   try { fsyncSync(fd); } finally { closeSync(fd); }
 }
 
+// Prepara o arquivo CSV com os nomes das colunas.
 export function iniciarCsv(caminho) { writeFileSync(caminho, CABECALHO_CSV + '\n'); }
 
-/**
- * Valida rodadas.csv e evidencias.jsonl: cabeçalho fixo, número de colunas, JSON por linha,
- * mesma chave (execucao_id, cenario_id, rodada) nos dois arquivos e no plano.
- */
+// Confere a estrutura e a correspondência entre as rodadas, as evidências e o plano.
 export function validarSaidas({ csv, jsonl, plano, execucaoId }) {
   const problemas = [];
   const texto = readFileSync(csv, 'utf8');

@@ -1,10 +1,10 @@
 // Cliente HTTP mínimo da API MedLog para os legados simulados e o executor do experimento.
 //
 // - Cada cliente fala com uma única identidade (token Bearer); o token nunca é impresso nem gravado.
-// - Limitador de 100 requisições por 60 s deslizantes por identidade (03-desenho.md, passo 7),
+// - Limitador de 100 requisições por 60 s deslizantes por identidade,
 //   abaixo do limite de 120/min da API, com reserva explícita antes das janelas temporizadas.
 // - Respostas 202 (UNKNOWN) são conciliadas por GET /v1/operations/:id a cada 1 s por até 30 s,
-//   sem nova submissão (03-desenho.md, passo 6).
+//   sem nova submissão.
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -22,6 +22,7 @@ export function carregarTokens(caminho = process.env.MEDLOG_API_TOKENS) {
 
 /** Janela deslizante de envios por identidade, compartilhada por todos os clientes do processo. */
 export class LimitadorDeslizante {
+  // Configura a janela de requisições e o relógio do limitador.
   constructor(limite = LIMITE_REQUISICOES, janelaMs = JANELA_LIMITE_MS, agora = () => Date.now()) {
     this.limite = limite;
     this.janelaMs = janelaMs;
@@ -29,6 +30,7 @@ export class LimitadorDeslizante {
     this.envios = new Map();
   }
 
+  // Descarta acessos fora da janela e devolve os da identidade.
   #lista(identidade) {
     const corte = this.agora() - this.janelaMs;
     const lista = (this.envios.get(identidade) ?? []).filter((instante) => instante > corte);
@@ -36,6 +38,7 @@ export class LimitadorDeslizante {
     return lista;
   }
 
+  // Calcula quantas requisições a identidade ainda pode fazer.
   livres(identidade) {
     return this.limite - this.#lista(identidade).length;
   }
@@ -63,6 +66,7 @@ export class LimitadorDeslizante {
 export const limitadorGlobal = new LimitadorDeslizante();
 
 export class ClienteApi {
+  // Configura o acesso do sistema à API e exige credenciais.
   constructor({ baseUrl = process.env.MEDLOG_API_URL || 'http://127.0.0.1:3000', identidade, token, limitador = limitadorGlobal, fetchImpl = fetch }) {
     if (!identidade || !token) throw new Error(`Token ausente para a identidade ${identidade}.`);
     this.baseUrl = baseUrl;
@@ -72,10 +76,7 @@ export class ClienteApi {
     Object.defineProperty(this, 'token', { value: token, enumerable: false });
   }
 
-  /**
-   * Executa uma requisição e devolve {status, body, requestId, inicioUtc, duracaoMs}.
-   * Erros de transporte voltam como status 0 e `erro`, sem exceção.
-   */
+  // Mede a requisição e devolve a resposta com status zero se houver erro de transporte.
   async requisitar(metodo, caminho, corpo, chaveIdempotencia) {
     await this.limitador.consumir(this.identidade);
     const headers = { Authorization: `Bearer ${this.token}` };
@@ -98,13 +99,12 @@ export class ClienteApi {
     }
   }
 
+  // Consulta a API com a identidade do sistema.
   get(caminho) { return this.requisitar('GET', caminho); }
+  // Envia dados à API com a identidade do sistema.
   post(caminho, corpo, chave) { return this.requisitar('POST', caminho, corpo, chave); }
 
-  /**
-   * Publica um evento ou cadastro e resolve UNKNOWN sem reenviar. Devolve a resposta final
-   * acrescida de `conciliacao` (lista das consultas de operação), quando houve.
-   */
+  // Publica o registro e consulta operações inconclusivas sem reenviar a escrita.
   async gravar(caminho, corpo, chave, { intervaloMs = 1000, limiteMs = 30_000 } = {}) {
     const resposta = await this.post(caminho, corpo, chave);
     if (resposta.status !== 202) return resposta;

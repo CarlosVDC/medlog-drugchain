@@ -7,6 +7,7 @@ import { eventHeading, replaceRoute, loading, focusResult } from './events-share
 
 let screen = null; let ticket = 0;
 
+// Monta a tela de verificação de integridade.
 export function mountVerify(main, params) {
   const eventoId = params.get('evento') ?? '';
   screen = document.createElement('div'); screen.className = 'event-screen';
@@ -31,26 +32,31 @@ export function mountVerify(main, params) {
   suggestions();
   if (eventoId) loadOriginal(null, true);
 }
+// Explica como conferir o conteúdo contra o registro.
 function explainer() {
   return `<div class="panel verify-explainer"><div class="section-kicker">COMO FUNCIONA</div><h2>Um hash é uma impressão digital do JSON</h2><ol class="steps-list"><li><strong>Forma canônica.</strong> O JSON é reescrito com as chaves em ordem e sem espaços (RFC 8785), para que o mesmo conteúdo gere sempre os mesmos bytes.</li><li><strong>SHA-256.</strong> Desses bytes sai um código de 64 caracteres. Mudar uma vírgula ou um número muda o código inteiro.</li><li><strong>Comparação.</strong> O código calculado agora é comparado com o gravado na rede quando o evento foi registrado.</li></ol><p class="muted-text">Nada é gravado durante a verificação.</p></div>`;
 }
+// Prepara sugestões de eventos para verificação.
 async function suggestions() {
   try {
     const list = ((await listEvents({ pageSize: 50 }))?.items ?? []).filter(item => item?.eventoId && !item.oculto);
     if (screen?.isConnected) screen.querySelector('#verify-suggestions').innerHTML = list.map(item => `<option value="${e(item.eventoId)}">${e(typeLabel(item.tipo))} · ${e(dateTime(item.dataEvento))}</option>`).join('');
   } catch { /* sugestões são opcionais */ }
 }
+// Distingue campo vazio, JSON inválido e conteúdo válido.
 function parsed(name) {
   const text = screen.querySelector(`[name="${name}"]`).value.trim();
   if (!text) return { empty: true };
   try { const value = JSON.parse(text); if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'Precisa ser um objeto JSON ({ … }).' }; return { value }; }
   catch (error) { return { error: 'JSON inválido: ' + error.message }; }
 }
+// Indica se o conteúdo informado é JSON válido.
 function status() {
   const target = screen.querySelector('#verify-json-status'); const result = parsed('payload');
   target.className = 'payload-status ' + (result.error ? 'invalid' : result.value ? 'valid' : '');
   target.textContent = result.error ?? (result.value ? 'JSON válido' : '');
 }
+// Busca o conteúdo original para preencher a verificação.
 async function loadOriginal(button, silent = false) {
   const id = screen.querySelector('[name="evento"]').value.trim();
   if (!EVENT_ID_RE.test(id)) { if (!silent) notify('Informe primeiro o identificador do evento.', 'info'); return; }
@@ -71,6 +77,7 @@ function tamper() {
   const area = screen.querySelector('[name="payload"]'); const result = parsed('payload');
   if (!result.value) { notify('Carregue ou cole um JSON válido antes de simular a adulteração.', 'info'); return; }
   const value = result.value; let changed = '';
+  // Altera o primeiro texto ou número encontrado e guarda o caminho do campo.
   const visit = (object, path) => {
     for (const key of Object.keys(object)) {
       const current = object[key];
@@ -84,14 +91,17 @@ function tamper() {
   area.value = JSON.stringify(value, null, 2); status();
   notify(`Campo "${changed}" alterado. Agora verifique para ver o resultado.`, 'info');
 }
+// Exibe um resumo criptográfico para conferência.
 function hashRow(label, value, ok, note = '') {
   return `<div class="hash-row ${ok === true ? 'match' : ok === false ? 'mismatch' : ''}"><dt>${e(label)}${note ? `<small>${e(note)}</small>` : ''}</dt><dd class="mono">${e(value ?? '—')}</dd></div>`;
 }
+// Apresenta a comparação dos hashes calculados e registrados.
 function comparisonBlock(title, data, local) {
   if (!data || typeof data !== 'object') return '';
   const confere = typeof data.confere === 'boolean' ? data.confere : data.esperado && data.calculado ? data.esperado === data.calculado : null;
   return `<div class="hash-compare"><h3>${e(title)} ${confere === null ? '' : confere ? `<span class="badge status-valid">${icon('check')} Confere</span>` : `<span class="badge status-invalid">${icon('warning')} Não confere</span>`}</h3><dl>${hashRow('Gravado na rede', data.esperado, confere)}${hashRow('Calculado pela API agora', data.calculado, confere)}${local ? hashRow('Calculado neste navegador', local, local === data.esperado, 'cálculo independente') : ''}</dl></div>`;
 }
+// Executa a verificação e exibe as divergências.
 async function run() {
   const result = screen.querySelector('#verify-result');
   const id = screen.querySelector('[name="evento"]').value.trim();
@@ -117,4 +127,5 @@ async function run() {
     focusResult(result);
   } catch (error) { if (current === ticket) result.innerHTML = errorNotice(error, 'Não foi possível verificar.'); }
 }
+// Monta um campo de detalhe com opção de fonte monoespaçada.
 const meta = (label, value, mono = false) => `<div class="detail-item"><dt>${e(label)}</dt><dd class="${mono ? 'mono' : ''}">${e(value || '—')}</dd></div>`;

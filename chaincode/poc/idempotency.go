@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -9,10 +8,12 @@ import (
 	"strings"
 )
 
+// operation verifica repetições pelos argumentos da transação.
 func operation(ctx contractapi.TransactionContextInterface, op string) (bool, string, error) {
 	return operationWithArgs(ctx, op, ctx.GetStub().GetArgs())
 }
 
+// catalogOperation verifica repetições pelo conteúdo canônico do cadastro.
 func catalogOperation(ctx contractapi.TransactionContextInterface, op, method, id string, payload any) (bool, string, error) {
 	canonical, err := json.Marshal(payload)
 	if err != nil {
@@ -21,6 +22,7 @@ func catalogOperation(ctx contractapi.TransactionContextInterface, op, method, i
 	return operationWithArgs(ctx, op, [][]byte{[]byte(method), []byte(op), []byte(id), canonical})
 }
 
+// operationKey gera a chave da operação no escopo do autor.
 func operationKey(ctx contractapi.TransactionContextInterface, op string) (string, Author, error) {
 	if e := validID(op); e != nil {
 		return "", Author{}, e
@@ -40,6 +42,7 @@ func operationKey(ctx contractapi.TransactionContextInterface, op string) (strin
 	return "op:" + hex.EncodeToString(scope[:]) + ":" + op, Author{msp, id}, nil
 }
 
+// operationWithArgs compara os argumentos com o recibo e rejeita conflitos.
 func operationWithArgs(ctx contractapi.TransactionContextInterface, op string, args [][]byte) (bool, string, error) {
 	key, who, e := operationKey(ctx, op)
 	if e != nil {
@@ -76,6 +79,7 @@ func operationWithArgs(ctx contractapi.TransactionContextInterface, op string, a
 	return false, digest, nil
 }
 
+// finish grava o recibo a partir dos argumentos da transação.
 func finish(ctx contractapi.TransactionContextInterface, op, digest string) (string, error) {
 	args := ctx.GetStub().GetArgs()
 	method, resourceID := "", ""
@@ -106,6 +110,7 @@ func finishResource(ctx contractapi.TransactionContextInterface, op, digest, met
 	return tx, write(ctx, key, Operation{receipt, digest})
 }
 
+// GetOperation consulta o recibo no escopo do participante.
 func (c *Contract) GetOperation(ctx contractapi.TransactionContextInterface, opID string) (string, error) {
 	if _, err := participant(ctx); err != nil {
 		return "", err

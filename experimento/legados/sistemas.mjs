@@ -1,4 +1,4 @@
-// Três sistemas legados simulados do experimento (01-escopo.md, "Sistemas e identidades").
+// Três sistemas legados simulados do experimento.
 //
 //   S1 aquisição/empenho   → s1.sqlite, identidade sys-compras     (Org1MSP, ALMOX)
 //   S2 distribuição/estoque → s2.sqlite, identidade sys-almox       (Org1MSP, ALMOX)
@@ -7,7 +7,7 @@
 // Cada sistema grava o fato no próprio SQLite, em colunas de negócio normalizadas, e só
 // depois publica {envelope, nucleo, payload} na API, sempre remontando o JSON a partir das
 // linhas persistidas. Não há cópia do JSON enviado: o conteúdo é reconstruído das linhas
-// atuais (03-desenho.md, procedimento, passo 3). O recibo da publicação fica na tabela
+// atuais. O recibo da publicação fica na tabela
 // `publicacao`, fora dos campos de negócio que o injetor altera. Depois de publicado, um
 // fato nunca é republicado automaticamente (a publicação recusa evento já publicado).
 import { DatabaseSync } from 'node:sqlite';
@@ -76,7 +76,7 @@ CREATE TABLE IF NOT EXISTS dispensacao_item (evento_id TEXT NOT NULL, ordem INTE
 `,
 };
 
-/** Perfil declarado de cada sistema (01-escopo.md). */
+/** Perfil declarado de cada sistema. */
 export const PERFIS = {
   S1: { sistema: 'S1', nome: 'aquisição/empenho', arquivo: 's1.sqlite', identidade: 'sys-compras', msp: 'Org1MSP', unidade: 'ALMOX', sistemaOrigem: 'compras',
     tipos: ['REQUISICAO', 'PROCESSO_COMPRA', 'EMPENHO', 'RECEBIMENTO', 'CORRECAO'] },
@@ -96,18 +96,22 @@ export function abrirBanco(caminho, sistema, { somenteLeitura = false } = {}) {
   return db;
 }
 
+// Obtém a versão do SQLite em uso.
 export function versaoSqlite() {
   const db = new DatabaseSync(':memory:');
   try { return db.prepare('SELECT sqlite_version() AS v').get().v; } finally { db.close(); }
 }
 
+// Executa a operação em transação e desfaz as alterações se falhar.
 function transacao(db, corpo) {
   db.exec('BEGIN IMMEDIATE');
   try { const resultado = corpo(); db.exec('COMMIT'); return resultado; }
   catch (erro) { db.exec('ROLLBACK'); throw erro; }
 }
 
+// Retorna todas as linhas da consulta como objetos.
 function linhas(db, sql, ...parametros) { return db.prepare(sql).all(...parametros).map((linha) => ({ ...linha })); }
+// Devolve a primeira linha ou um valor indefinido.
 function linha(db, sql, ...parametros) { const r = db.prepare(sql).get(...parametros); return r ? { ...r } : undefined; }
 
 /** Monta {envelope, nucleo, payload} de um evento a partir das linhas atuais do banco aberto. */
@@ -121,51 +125,61 @@ export function montarEvento(db, sistema, eventoId) {
   return { envelope, nucleo, payload };
 }
 
+// Reconstrói os itens de estoque na ordem de registro.
 const itensEstoque = (db, tabela, eventoId) => linhas(db, `SELECT medicamento_id, lote, recebimento_id, quantidade FROM ${tabela} WHERE evento_id = ? ORDER BY ordem`, eventoId)
   .map((i) => ({ medicamentoId: i.medicamento_id, lote: i.lote, recebimentoId: i.recebimento_id, quantidade: i.quantidade }));
 
 const MONTADORES = {
+  // Reconstrói a requisição a partir do banco de origem.
   REQUISICAO(db, id) {
     const r = linha(db, 'SELECT * FROM requisicao WHERE evento_id = ?', id);
     const itens = linhas(db, 'SELECT medicamento_id, quantidade FROM requisicao_item WHERE evento_id = ? ORDER BY ordem', id)
       .map((i) => ({ medicamentoId: i.medicamento_id, quantidade: i.quantidade }));
     return { nucleo: { itens }, payload: { justificativa: r.justificativa, setor: r.setor } };
   },
+  // Reconstitui o processo de compra registrado.
   PROCESSO_COMPRA(db, id) {
     const p = linha(db, 'SELECT * FROM processo WHERE evento_id = ?', id);
     const itens = linhas(db, 'SELECT * FROM processo_item WHERE evento_id = ? ORDER BY ordem', id)
       .map((i) => ({ medicamentoId: i.medicamento_id, quantidade: i.quantidade, fornecedor: i.fornecedor, precoUnitarioCentavos: i.preco_unitario_centavos }));
     return { nucleo: { numeroProcesso: p.numero_processo, modalidade: p.modalidade, itens }, payload: { edital: p.edital } };
   },
+  // Recupera os dados de origem do empenho.
   EMPENHO(db, id) {
     const e = linha(db, 'SELECT * FROM empenho WHERE evento_id = ?', id);
     const itens = linhas(db, 'SELECT * FROM empenho_item WHERE evento_id = ? ORDER BY ordem', id)
       .map((i) => ({ medicamentoId: i.medicamento_id, quantidade: i.quantidade, precoUnitarioCentavos: i.preco_unitario_centavos }));
     return { nucleo: { numeroEmpenho: e.numero_empenho, fornecedor: e.fornecedor, itens }, payload: { dotacao: e.dotacao } };
   },
+  // Recompõe a entrada de medicamentos.
   RECEBIMENTO(db, id) {
     const r = linha(db, 'SELECT * FROM recebimento WHERE evento_id = ?', id);
     return { nucleo: { medicamentoId: r.medicamento_id, lote: r.lote, fabricante: r.fabricante, validade: r.validade,
       quantidadeEmbalagens: r.quantidade_embalagens, unidadesPorEmbalagem: r.unidades_por_embalagem, quantidade: r.quantidade },
     payload: { notaFiscal: r.nota_fiscal, conferente: r.conferente } };
   },
+  // Recompõe os dados da remessa enviada.
   TRANSFERENCIA_ENVIO(db, id) {
     const e = linha(db, 'SELECT * FROM envio WHERE evento_id = ?', id);
     return { nucleo: { destino: e.destino, itens: itensEstoque(db, 'envio_item', id) }, payload: { guiaRemessa: e.guia_remessa, validade: e.validade } };
   },
+  // Recompõe o recebimento da remessa.
   TRANSFERENCIA_CONFIRMACAO(db, id) {
     const c = linha(db, 'SELECT * FROM confirmacao WHERE evento_id = ?', id);
     return { nucleo: {}, payload: { conferencia: c.conferencia } };
   },
+  // Recupera a baixa por perda.
   PERDA(db, id) {
     const p = linha(db, 'SELECT * FROM perda WHERE evento_id = ?', id);
     return { nucleo: { motivo: p.motivo, itens: itensEstoque(db, 'perda_item', id) }, payload: { descricao: p.descricao } };
   },
+  // Reconstrói a entrega ao paciente.
   DISPENSACAO(db, id) {
     const d = linha(db, 'SELECT * FROM dispensacao WHERE evento_id = ?', id);
     return { nucleo: { cpf: d.cpf, itens: itensEstoque(db, 'dispensacao_item', id) },
       payload: { prontuario: d.prontuario, prescritor: d.prescritor, posologia: d.posologia, validade: d.validade } };
   },
+  // Recupera os dados de correção do evento.
   CORRECAO(db, id) {
     const c = linha(db, 'SELECT * FROM correcao WHERE evento_id = ?', id);
     return { nucleo: { motivo: c.motivo, alteracoes: JSON.parse(c.alteracoes_json) }, payload: { chamado: c.chamado } };
@@ -184,6 +198,7 @@ export function hashesDoEvento(evento) {
  * `cliente` é um ClienteApi da identidade do sistema (ou um dublê nos testes).
  */
 export class SistemaLegado {
+  // Associa o banco local ao perfil e ao cliente do sistema.
   constructor(sistema, caminhoBanco, cliente) {
     this.perfil = PERFIS[sistema];
     this.sistema = sistema;
@@ -192,8 +207,10 @@ export class SistemaLegado {
     this.db = abrirBanco(caminhoBanco, sistema);
   }
 
+  // Fecha a conexão com o SQLite.
   fechar() { this.db.close(); }
 
+  // Monta o envelope com os dados de origem do sistema.
   #envelope(eventoId, tipo, dataEvento, referencias, responsavel, unidade = this.perfil.unidade, sistemaOrigem = this.perfil.sistemaOrigem) {
     if (!this.perfil.tipos.includes(tipo)) throw new Error(`${this.sistema} não emite ${tipo}.`);
     this.db.prepare('INSERT INTO evento (evento_id, tipo, versao, sistema_origem, data_evento, unidade, responsavel, criado_em) VALUES (?, ?, 1, ?, ?, ?, ?, ?)')
@@ -202,6 +219,7 @@ export class SistemaLegado {
   }
 
   // ---- S1 ----
+  // Grava a requisição e seus itens na mesma transação.
   registrarRequisicao({ eventoId, dataEvento, responsavel, justificativa, setor, itens }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'REQUISICAO', dataEvento, [], responsavel);
@@ -210,6 +228,7 @@ export class SistemaLegado {
     });
   }
 
+  // Persiste o processo de compra na origem.
   registrarProcesso({ eventoId, dataEvento, responsavel, requisicoes, numeroProcesso, modalidade, edital, itens }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'PROCESSO_COMPRA', dataEvento, requisicoes, responsavel);
@@ -218,6 +237,7 @@ export class SistemaLegado {
     });
   }
 
+  // Persiste o compromisso de compra no banco local.
   registrarEmpenho({ eventoId, dataEvento, responsavel, processoId, numeroEmpenho, fornecedor, dotacao, itens }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'EMPENHO', dataEvento, [processoId], responsavel);
@@ -226,6 +246,7 @@ export class SistemaLegado {
     });
   }
 
+  // Grava a entrada de medicamentos na origem.
   registrarRecebimento({ eventoId, dataEvento, responsavel, empenhoId, medicamentoId, lote, fabricante, validade, quantidadeEmbalagens, unidadesPorEmbalagem, notaFiscal, conferente }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'RECEBIMENTO', dataEvento, [empenhoId], responsavel);
@@ -235,6 +256,7 @@ export class SistemaLegado {
   }
 
   // ---- S2 ----
+  // Grava o envio e seus itens na origem.
   registrarEnvio({ eventoId, dataEvento, responsavel, destino, guiaRemessa, validade, itens }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'TRANSFERENCIA_ENVIO', dataEvento, [], responsavel);
@@ -243,6 +265,7 @@ export class SistemaLegado {
     });
   }
 
+  // Grava a confirmação da remessa recebida.
   registrarConfirmacao({ eventoId, dataEvento, responsavel, envioId, conferencia }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'TRANSFERENCIA_CONFIRMACAO', dataEvento, [envioId], responsavel);
@@ -250,6 +273,7 @@ export class SistemaLegado {
     });
   }
 
+  // Persiste a baixa por perda no sistema de origem.
   registrarPerda({ eventoId, dataEvento, responsavel, motivo, descricao, itens }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'PERDA', dataEvento, [], responsavel);
@@ -259,6 +283,7 @@ export class SistemaLegado {
   }
 
   // ---- S3 ----
+  // Grava a dispensação e seus itens no banco local.
   registrarDispensacao({ eventoId, dataEvento, responsavel, cpf, prontuario, prescritor, posologia, validade, itens }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'DISPENSACAO', dataEvento, [], responsavel);
@@ -268,6 +293,7 @@ export class SistemaLegado {
   }
 
   // ---- todos ----
+  // Registra a correção vinculada ao evento original.
   registrarCorrecao({ eventoId, dataEvento, responsavel, alvoId, motivo, alteracoes, chamado }) {
     transacao(this.db, () => {
       this.#envelope(eventoId, 'CORRECAO', dataEvento, [alvoId], responsavel);
@@ -278,12 +304,10 @@ export class SistemaLegado {
   /** Reconstrói o evento a partir das linhas atuais, numa leitura nova do banco. */
   montar(eventoId) { return montarEvento(this.db, this.sistema, eventoId); }
 
+  // Busca o registro local de publicação do evento.
   publicacao(eventoId) { return linha(this.db, 'SELECT * FROM publicacao WHERE evento_id = ?', eventoId); }
 
-  /**
-   * Publica o fato persistido com a Idempotency-Key indicada e guarda o recibo.
-   * Recusa republicar um fato que já tem publicação registrada.
-   */
+  // Publica o fato persistido com a chave de idempotência e guarda o resultado na origem.
   async publicar(eventoId, chaveIdempotencia) {
     // Só uma publicação anterior invalidada no commit (sem efeito no ledger) admite nova tentativa,
     // com outra chave idempotente; o histórico das tentativas fica no recibo.

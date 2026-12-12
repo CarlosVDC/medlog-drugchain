@@ -3,6 +3,7 @@ import { escape as e, statusBadge, detailItem, dateTime } from './components.js'
 import { icon } from './icons.js';
 import { typeLabel } from './events-model.js';
 
+// Monta o comprovante de registro do evento.
 export function eventReceipt(operation, { inline = false } = {}) {
   const pending = operation.status === 'UNKNOWN';
   const eventoId = operation.resource?.id ?? operation.eventoId;

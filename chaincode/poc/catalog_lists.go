@@ -15,9 +15,7 @@ type catalogPage[T any] struct {
 	FetchedRecordsCount int32  `json:"fetchedRecordsCount"`
 }
 
-// Paginated ranges are read-only and lexically ordered by the Fabric shim.
-// https://github.com/hyperledger/fabric-chaincode-go/blob/v2.0.0/shim/interfaces.go
-// A bookmark belongs to its prior query, and is never a total catalog count.
+// listCatalog pagina as chaves do catálogo em ordem lexical a partir do marcador da consulta.
 func listCatalog[T any](ctx contractapi.TransactionContextInterface, prefix string, pageSize int, bookmark string) (result string, err error) {
 	if _, err = participant(ctx); err != nil {
 		return "", err
@@ -25,8 +23,7 @@ func listCatalog[T any](ctx contractapi.TransactionContextInterface, prefix stri
 	if err = validPage(pageSize, bookmark); err != nil {
 		return "", err
 	}
-	// ':' is followed by ';' in ASCII; this exclusive upper bound contains only
-	// the simple-key namespace requested, with no unrelated ledger documents.
+	// Como ';' sucede ':' em ASCII, o limite superior exclusivo restringe a consulta ao prefixo pedido.
 	endKey := strings.TrimSuffix(prefix, ":") + ";"
 	iterator, metadata, err := ctx.GetStub().GetStateByRangeWithPagination(prefix, endKey, int32(pageSize), bookmark)
 	if err != nil {
@@ -63,8 +60,7 @@ func listCatalog[T any](ctx contractapi.TransactionContextInterface, prefix stri
 	if int(page.FetchedRecordsCount) != len(page.Items) {
 		return "", fmt.Errorf("catalog page count mismatch")
 	}
-	// CouchDB may repeat an end-of-range bookmark even on an empty page.
-	// A short page has exhausted this range, so do not offer an endless next page.
+	// O CouchDB pode repetir o marcador final. Uma página incompleta encerra a paginação.
 	if page.FetchedRecordsCount < int32(pageSize) {
 		page.Bookmark = ""
 	}
@@ -79,10 +75,12 @@ func validPage(pageSize int, bookmark string) error {
 	return nil
 }
 
+// ListMedications pagina os medicamentos cadastrados.
 func (c *Contract) ListMedications(ctx contractapi.TransactionContextInterface, pageSize int, bookmark string) (string, error) {
 	return listCatalog[Medication](ctx, "medication:", pageSize, bookmark)
 }
 
+// ListUnits pagina as unidades cadastradas.
 func (c *Contract) ListUnits(ctx contractapi.TransactionContextInterface, pageSize int, bookmark string) (string, error) {
 	return listCatalog[Unit](ctx, "unit:", pageSize, bookmark)
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepara tudo para a demonstração ao vivo (slide 20). Pode rodar quantas vezes quiser:
+# Prepara tudo para a demonstração ao vivo. Pode rodar quantas vezes quiser:
 # o que já está no ar fica como está.
 #
 #   scripts/demo/preparar.sh             # sobe o que faltar, confere os dados e abre as janelas
@@ -20,6 +20,7 @@ case "${1:-}" in
   *) sed -n '2,13p' "$0"; exit 2 ;;
 esac
 
+# Trata a falha na preparação da demonstração.
 erro() {
   falha "$1"
   [ -n "${2:-}" ] && info "$2"
@@ -30,6 +31,7 @@ erro() {
 
 inicio=$(date +%s)
 t_etapa=$inicio
+# Exibe a duração da etapa e reinicia a contagem.
 tempo() { local agora; agora=$(date +%s); info "($(( agora - t_etapa )) s)"; t_etapa=$agora; }
 printf '%sMedLog · preparando a demonstração ao vivo%s\n\n' "$NEGRITO" "$FIM"
 [ -d "$RUNTIME" ] || erro "Runtime da rede não encontrado em $RUNTIME." "Sem ele não há chaves da rede. Não rode reset; peça ajuda."

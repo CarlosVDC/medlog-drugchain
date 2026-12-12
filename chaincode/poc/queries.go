@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -9,6 +8,7 @@ import (
 	"strings"
 )
 
+// GetStock consulta o estoque da localização.
 func (c *Contract) GetStock(ctx contractapi.TransactionContextInterface, loc string) (string, error) {
 	if _, e := participant(ctx); e != nil {
 		return "", e
@@ -47,6 +47,7 @@ func (c *Contract) GetStock(ctx contractapi.TransactionContextInterface, loc str
 	}{quantity(a), blocked, loc, available, a})
 }
 
+// GetMovement busca uma movimentação pelo identificador.
 func (c *Contract) GetMovement(ctx contractapi.TransactionContextInterface, id string) (string, error) {
 	if _, e := participant(ctx); e != nil {
 		return "", e
@@ -58,6 +59,7 @@ func (c *Contract) GetMovement(ctx contractapi.TransactionContextInterface, id s
 	return encode(m)
 }
 
+// GetTrace rastreia a origem dos intervalos movimentados.
 func (c *Contract) GetTrace(ctx contractapi.TransactionContextInterface, id string) (string, error) {
 	if _, e := participant(ctx); e != nil {
 		return "", e
@@ -67,7 +69,7 @@ func (c *Contract) GetTrace(ctx contractapi.TransactionContextInterface, id stri
 		return "", e
 	}
 	all := []Movement{m}
-	// Each returned ancestor carries only the intervals relevant to this dispense.
+	// Cada ancestral contém apenas os intervalos relacionados a esta dispensação.
 	for i := 0; i < len(all); i++ {
 		if len(all) > 10000 {
 			return "", fmt.Errorf("trace limit reached")
@@ -89,6 +91,7 @@ func (c *Contract) GetTrace(ctx contractapi.TransactionContextInterface, id stri
 	return encode(all)
 }
 
+// GetPatientHistory consulta as dispensações associadas ao paciente.
 func (c *Contract) GetPatientHistory(ctx contractapi.TransactionContextInterface) (string, error) {
 	if _, e := participant(ctx); e != nil {
 		return "", e
@@ -127,6 +130,7 @@ func (c *Contract) GetPatientHistory(ctx contractapi.TransactionContextInterface
 	return encode(rows)
 }
 
+// GetEntryFinance consulta os dados financeiros privados da entrada.
 func (c *Contract) GetEntryFinance(ctx contractapi.TransactionContextInterface, id string) (string, error) {
 	if e := financeAuth(ctx); e != nil {
 		return "", e
@@ -138,6 +142,7 @@ func (c *Contract) GetEntryFinance(ctx contractapi.TransactionContextInterface, 
 	return encode(f)
 }
 
+// GetDispenseCost calcula o custo dos intervalos dispensados.
 func (c *Contract) GetDispenseCost(ctx contractapi.TransactionContextInterface, id string) (string, error) {
 	if e := financeAuth(ctx); e != nil {
 		return "", e

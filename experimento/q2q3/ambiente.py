@@ -13,14 +13,17 @@ from .oraculos import exigir
 
 
 def comando(*args):
+    """Executa um comando para inspecionar o ambiente."""
     return subprocess.check_output(args, stderr=subprocess.DEVNULL, text=True, timeout=15).strip()
 
 
 def ler_json(caminho):
+    """Carrega um documento JSON do disco."""
     return json.loads(caminho.read_text(encoding="utf-8"))
 
 
 def perfis(runtime, arquivo_tokens):
+    """Reúne os perfis usados no experimento."""
     tokens = {i["id"]: i["token"] for i in ler_json(arquivo_tokens)}
     config = ler_json(runtime / "api/config.json")
     gateway = ler_json(runtime / "gateway-identities.json")
@@ -56,6 +59,7 @@ def perfis(runtime, arquivo_tokens):
 
 
 def metadados(raiz, runtime, evidencias, config):
+    """Registra as características do ambiente de execução."""
     docker = json.loads(comando("docker", "info", "--format",
                                 '{"version":{{json .ServerVersion}},"cpus":{{json .NCPU}},"memoria":{{json .MemTotal}}}'))
     docker["contexto"] = comando("docker", "context", "show")

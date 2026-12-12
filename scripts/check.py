@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check implemented Go/API/frontend/Python code without mutating the network."""
+"""Verifica o código local sem alterar a rede."""
 import argparse
 import hashlib
 import json
@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    """Executa as verificações locais do projeto."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--format', action='store_true', help='Apply gofmt to Go sources before checking; no TypeScript formatter is configured')
     parser.add_argument('--evidence', type=Path, default=ROOT / 'evidencias/quality/local-checks.json')
@@ -31,6 +32,7 @@ def main():
     checks = []
 
     def run(name, command, cwd=ROOT):
+        """Executa uma verificação e captura o diagnóstico."""
         print(name, flush=True)
         result = subprocess.run([str(arg) for arg in command], cwd=cwd, env=env, capture_output=True, text=True)
         checks.append({'name': name, 'exitCode': result.returncode, 'passed': result.returncode == 0})

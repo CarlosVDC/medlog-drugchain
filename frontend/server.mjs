@@ -34,9 +34,11 @@ const EVENT_ID_RE = new RegExp(`^${EVENT_ID}$`);
 const UNIT_ID = '[A-Z][A-Z0-9-]{1,31}';
 const UNIT_RE = new RegExp(`^${UNIT_ID}$`);
 const RFC3339_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+// Confere o formato RFC 3339 e a interpretação do instante.
 const validTimestamp = (value) => RFC3339_RE.test(value) && !Number.isNaN(Date.parse(value));
+// Valida o tamanho e os caracteres do marcador de paginação.
 const validBookmark = (value) => Buffer.byteLength(value, 'utf8') <= 2048 && !/\p{Cc}|[\uD800-\uDFFF]/u.test(value);
-/** Filtros aceitos em GET /v1/events (docs/eventos.md, seção 5). Qualquer outro parâmetro é recusado. */
+/** Filtros aceitos em GET /v1/events. Qualquer outro parâmetro é recusado. */
 const EVENT_QUERY = new Map([
   ['tipo', (value) => EVENT_TYPES.includes(value)],
   ['unidade', (value) => UNIT_RE.test(value)],
@@ -52,15 +54,18 @@ const EVENT_QUERY = new Map([
 const POSITION_QUERY = new Map([['at', validTimestamp]]);
 
 class UiError extends Error {
+  // Guarda o status e a mensagem da falha HTTP.
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
+// Lê a configuração JSON de acesso restrito.
 async function privateJson(path) {
   const file = await stat(path);
   if (!file.isFile() || file.uid !== process.getuid?.() || (file.mode & 0o077) !== 0) throw new Error('Private configuration permissions invalid.');
   return JSON.parse(await readFile(path, 'utf8'));
 }
 
+// Monta os dados de sessão do perfil.
 function sessionFor(profileId, mspId) {
   const profile = PROFILES[profileId];
   const permissions = { canReadCatalog: profile.readCatalog };
@@ -68,6 +73,7 @@ function sessionFor(profileId, mspId) {
   return { id: profileId, label: profile.label, mspId, unidade: profile.unidade, capabilities: [...profile.capabilities], permissions, mode: 'local-demonstration' };
 }
 
+// Obtém o token após conferir o perfil.
 function verifiedToken(profileId, identity, credentials) {
   const token = credentials.find((item) => item.id === profileId)?.token;
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return undefined;
@@ -77,11 +83,7 @@ function verifiedToken(profileId, identity, credentials) {
   return token;
 }
 
-/**
- * Identidade escolhida somente pelo operador no servidor. Não é um login de produção.
- * Com MEDLOG_UI_PROFILE_SWITCH=1, carrega também os demais perfis de PROFILES presentes
- * na configuração privada da API, para troca pela rota local /ui-api/session/profile.
- */
+// Carrega o perfil local e, se a troca estiver habilitada, os demais perfis configurados.
 export async function loadUiConfig(environment = process.env) {
   const runtimeDir = environment.MEDLOG_RUNTIME_DIR || join(homedir(), 'medlog-runtime', 'ca');
   const configPath = environment.MEDLOG_API_CONFIG ?? join(runtimeDir, 'api', 'config.json');
@@ -111,11 +113,13 @@ export async function loadUiConfig(environment = process.env) {
   return result;
 }
 
+// Envia uma resposta HTTP em JSON.
 function json(response, status, body) {
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   response.end(JSON.stringify(body));
 }
 
+// Valida e filtra os parâmetros permitidos na rota.
 function filteredQuery(searchParams, rules, required = []) {
   const output = new URLSearchParams();
   for (const key of new Set(searchParams.keys())) {
@@ -129,11 +133,7 @@ function filteredQuery(searchParams, rules, required = []) {
   return text ? '?' + text : '';
 }
 
-/**
- * Lista fechada de rotas publicadas pelo BFF. `query` decide como os parâmetros são tratados:
- * 'catalog' repassa à validação da API (comportamento original), 'none' recusa qualquer parâmetro,
- * e um Map valida chave a chave e reconstrói a query. `write` define o tipo de corpo aceito.
- */
+// Seleciona uma rota autorizada do proxy e as regras de validação dos parâmetros e do corpo.
 function proxyRoute(method, path) {
   const v1 = path.replace('/ui-api/', '/v1/');
   if (method === 'GET' && /^\/ui-api\/(medications|units)$/.test(path)) return { upstream: v1, query: 'catalog' };
@@ -151,8 +151,10 @@ function proxyRoute(method, path) {
   return undefined;
 }
 
+// Lê o corpo da requisição com limite de tamanho.
 async function requestBody(request, limit = MAX_BODY) {
   const declaredLength = request.headers['content-length'];
+  // Monta o erro HTTP 413 conforme o limite da rota.
   const tooLarge = () => new UiError(413, 'PAYLOAD_TOO_LARGE', limit === MAX_BODY ? 'Corpo excede 16 KiB.' : 'Corpo excede o limite local.');
   if (declaredLength !== undefined && (!/^[0-9]+$/.test(declaredLength) || Number(declaredLength) > limit)) throw tooLarge();
   const chunks = []; let length = 0;
@@ -164,12 +166,14 @@ async function requestBody(request, limit = MAX_BODY) {
   return Buffer.concat(chunks);
 }
 
+// Exige conteúdo JSON na requisição.
 function requireJson(request) {
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers['content-type'] ?? '') || request.headers['content-encoding']) {
     throw new UiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Use JSON UTF-8 sem compressão.');
   }
 }
 
+// Lê o corpo devolvido pela API.
 async function responseBody(upstream) {
   const chunks = []; let length = 0;
   for await (const chunk of upstream.body ?? []) {
@@ -181,11 +185,14 @@ async function responseBody(upstream) {
   try { return JSON.parse(body); } catch { throw new UiError(502, 'UPSTREAM_INVALID_RESPONSE', 'Resposta inesperada da API.'); }
 }
 
+// Cria o servidor de arquivos da interface e o proxy da API.
 export function createFrontendServer(config, logger = (event) => process.stdout.write(JSON.stringify(event) + '\n')) {
   // Troca de perfil só existe quando a configuração foi carregada com MEDLOG_UI_PROFILE_SWITCH=1.
   const profiles = config.profileSwitch === true && config.profiles instanceof Map && config.profiles.has(config.session.id) ? config.profiles : undefined;
   let currentProfile = config.session.id;
+  // Seleciona as credenciais e a sessão do perfil em uso.
   const active = () => profiles ? profiles.get(currentProfile) : { token: config.token, session: config.session };
+  // Monta a resposta da sessão com as opções de troca disponíveis.
   const sessionBody = () => profiles ? { ...active().session, profileSwitch: { enabled: true, profiles: [...profiles.values()].map(({ session }) => ({
     id: session.id, label: session.label, unidade: session.unidade, mspId: session.mspId, capabilities: session.capabilities, test: PROFILES[session.id].test === true })) } } : config.session;
 
@@ -254,6 +261,7 @@ export function createFrontendServer(config, logger = (event) => process.stdout.
           body = await requestBody(request);
         }
         controller = new AbortController();
+        // Cancela a requisição em curso à API.
         const abort = () => controller.abort();
         response.once('close', abort);
         deadline = setTimeout(abort, 70_000);
@@ -291,6 +299,7 @@ export function createFrontendServer(config, logger = (event) => process.stdout.
   });
 }
 
+// Põe o servidor da interface em escuta.
 export function startFrontendServer(config, { banner } = {}) {
   const server = createFrontendServer(config);
   server.requestTimeout = 20_000; server.headersTimeout = 10_000; server.keepAliveTimeout = 5_000;
@@ -298,11 +307,13 @@ export function startFrontendServer(config, { banner } = {}) {
     profileSwitch: config.profileSwitch === true, ...(banner ? { mode: banner } : {}) }) + '\n'));
   server.on('error', () => { process.stderr.write(JSON.stringify({ event: 'startup_failed', code: 'UI_STARTUP_FAILED' }) + '\n'); process.exitCode = 1; });
   let stopping = false;
+  // Solicita o encerramento do servidor uma única vez.
   const stop = () => { if (!stopping) { stopping = true; server.close(); } };
   process.on('SIGINT', stop); process.on('SIGTERM', stop);
   return server;
 }
 
+// Carrega a configuração e inicia a interface.
 async function start() {
   startFrontendServer(await loadUiConfig());
 }

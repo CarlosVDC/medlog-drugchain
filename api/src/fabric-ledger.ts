@@ -13,8 +13,10 @@ const names = { medication: { create: 'RegisterMedication', get: 'GetMedication'
 export class FabricLedger implements CatalogLedger, EventLedger {
   private readonly connections = new Map<string, { gateway: Gateway; contract: Contract; qscc: Contract }>();
   private readonly clients = new Map<string, Client>();
+  // Guarda o canal e o prazo de confirmação.
   private constructor(private readonly commitTimeoutMs: number, private readonly channelName: string) {}
 
+  // Conecta o operador ao contrato pelo Gateway.
   static async connect(config: AppConfig, commitTimeoutMs = 30_000): Promise<FabricLedger> {
     if (!Number.isInteger(commitTimeoutMs) || commitTimeoutMs < 1 || commitTimeoutMs > 60_000) throw new Error('Deadline de commit inválido.');
     const ledger = new FabricLedger(commitTimeoutMs, config.channelName);
@@ -40,8 +42,11 @@ export class FabricLedger implements CatalogLedger, EventLedger {
           // Consultas (evaluate) só leem. O rastreio faz uma consulta rica por nó e, com o ledger
           // do experimento (~35 mil documentos no CouchDB), leva cerca de 20 s: 5 s não bastavam.
           evaluateOptions: () => ({ deadline: Date.now() + 30_000 }),
+          // Limita o endosso a 15 segundos.
           endorseOptions: () => ({ deadline: Date.now() + 15_000 }),
+          // Limita o envio a cinco segundos.
           submitOptions: () => ({ deadline: Date.now() + 5_000 }),
+          // Aplica o prazo configurado à consulta de confirmação.
           commitStatusOptions: () => ({ deadline: Date.now() + commitTimeoutMs }),
         });
         const network = gateway.getNetwork(config.channelName);
@@ -51,33 +56,39 @@ export class FabricLedger implements CatalogLedger, EventLedger {
     } catch (error) { ledger.close(); throw error; }
   }
 
+  // Seleciona a conexão do operador.
   private connection(id: string) {
     const connection = this.connections.get(id);
     if (!connection) throw new Error('Identidade não configurada.');
     return connection;
   }
 
+  // Lê um cadastro no contrato.
   async get(operatorId: string, type: ResourceType, id: string): Promise<unknown> {
     const bytes = await this.connection(operatorId).contract.newProposal(names[type].get, { arguments: [id] }).evaluate();
     return JSON.parse(Buffer.from(bytes).toString('utf8'));
   }
 
+  // Solicita uma página de medicamentos ou unidades.
   async list(operatorId: string, type: ResourceType, pagination: Pagination): Promise<unknown> {
     const method = type === 'medication' ? 'ListMedications' : 'ListUnits';
     const bytes = await this.connection(operatorId).contract.newProposal(method, { arguments: [String(pagination.pageSize), pagination.bookmark] }).evaluate();
     return JSON.parse(Buffer.from(bytes).toString('utf8'));
   }
 
+  // Consulta o inventário por localização.
   async getInventory(operatorId: string, location: string): Promise<unknown> {
     const bytes = await this.connection(operatorId).contract.newProposal('GetInventory', { arguments: [location] }).evaluate();
     return JSON.parse(Buffer.from(bytes).toString('utf8'));
   }
 
+  // Busca o recibo da operação no contrato.
   async getOperation(operatorId: string, operationId: string): Promise<CommittedOperation> {
     const bytes = await this.connection(operatorId).contract.newProposal('GetOperation', { arguments: [operationId] }).evaluate();
     return JSON.parse(Buffer.from(bytes).toString('utf8')) as CommittedOperation;
   }
 
+  // Obtém o endosso do cadastro e devolve a transação pronta para envio.
   async prepare(operatorId: string, type: ResourceType, operationId: string, input: CatalogInput): Promise<PreparedWrite> {
     return this.endorse(this.connection(operatorId).contract.newProposal(names[type].create, { arguments: [operationId, input.id, JSON.stringify(input.payload)] }));
   }
@@ -88,11 +99,13 @@ export class FabricLedger implements CatalogLedger, EventLedger {
       transientData: { nucleo: transient.nucleo, payload: transient.payload } }));
   }
 
+  // Executa uma consulta de eventos sem gravar no ledger.
   async evaluateEvent(operatorId: string, method: EventQueryMethod, args: string[]): Promise<unknown> {
     const bytes = await this.connection(operatorId).contract.newProposal(method, { arguments: args }).evaluate();
     return JSON.parse(Buffer.from(bytes).toString('utf8'));
   }
 
+  // Localiza o bloco da transação.
   async blockNumber(operatorId: string, transactionId: string): Promise<number | undefined> {
     const bytes = await this.connection(operatorId).qscc.newProposal('GetBlockByTxID', { arguments: [this.channelName, transactionId] }).evaluate();
     return blockNumberFromBlock(bytes);
@@ -101,16 +114,20 @@ export class FabricLedger implements CatalogLedger, EventLedger {
   /** Mesmo fluxo para catálogo e eventos: endorse agora; submit e commit status sob controle do executor de operações. */
   private async endorse(proposal: Proposal): Promise<PreparedWrite> {
     const transaction = await proposal.endorse();
+    // Envia a transação endossada e devolve os dados para acompanhar a confirmação.
     return { transactionId: transaction.getTransactionId(), submit: async () => {
       const submitted = await transaction.submit();
+      // Consulta o resultado da transação enviada.
       return { commitBytes: Buffer.from(submitted.getBytes()).toString('base64'), status: () => submitted.getStatus() };
     } };
   }
 
+  // Consulta a confirmação da transação com prazo limitado.
   async status(operatorId: string, commitBytes: string) {
     return this.connection(operatorId).gateway.newCommit(Buffer.from(commitBytes, 'base64')).getStatus({ deadline: Date.now() + this.commitTimeoutMs });
   }
 
+  // Encerra as conexões com o Fabric.
   close(): void {
     for (const { gateway } of this.connections.values()) gateway.close();
     for (const client of this.clients.values()) client.close();

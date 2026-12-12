@@ -77,7 +77,9 @@ test('janela: alerta na primeira sondagem divergente, tdet após t0, alerta pers
   try {
     const persistidos = [];
     const mud = injetar({ caminhoBanco: c.S2.caminho, sistema: 'S2', tipo: 'TRANSFERENCIA_ENVIO', campo: 'nucleo.itens[0].lote', chave: { evento_id: 'almoxarifado-env1', ordem: 0 } });
+    // Compara o envio do S2 com o ledger simulado.
     const j = await varrerJanela({ comparar: () => compararUmaVez({ caminhoBanco: c.S2.caminho, sistema: 'S2', eventoId: 'almoxarifado-env1', ledger: c.ledger }),
+      // Guarda o alerta para conferir a persistência.
       t0Ns: mud.t0Ns, faseMs: 7, deltaMs: 20, janelaMs: 200, aoAlertar: (a) => persistidos.push(a) });
     assert.equal(j.varreduras.length, 1);
     assert.ok(j.alerta);
@@ -92,6 +94,7 @@ test('janela de controle: todas as sondagens válidas e sem alerta; erro de cole
   const c = await cenarioCompleto();
   try {
     const mud = injetar({ caminhoBanco: c.S3.caminho, sistema: 'S3', tipo: 'DISPENSACAO', campo: 'payload.validade', chave: { evento_id: 'dispensacao-d1' }, controle: true });
+    // Compara a dispensação do sistema S3 com o registro no ledger.
     const comparar = () => compararUmaVez({ caminhoBanco: c.S3.caminho, sistema: 'S3', eventoId: 'dispensacao-d1', ledger: c.ledger, variante: 'invertida' });
     const j = await varrerJanela({ comparar, t0Ns: mud.t0Ns, faseMs: 5, deltaMs: 20, janelaMs: 200 });
     assert.equal(j.alerta, null);
@@ -107,8 +110,11 @@ test('janela de controle: todas as sondagens válidas e sem alerta; erro de cole
 
 test('janela: marcas já vencidas por sobreposição são registradas como omitidas', async () => {
   let agora = 0n;
+  // Devolve o instante do relógio simulado.
   const relogio = () => agora;
+  // Simula uma comparação que consome 45 milissegundos.
   const comparar = async () => { const inicioNs = agora; agora += 45_000_000n; return { ok: true, divergente: false, inicioNs, fimNs: agora }; };
+  // Avança o relógio simulado até o instante solicitado se ainda não passou.
   const j = await varrerJanela({ comparar, t0Ns: 0n, faseMs: 10, deltaMs: 20, janelaMs: 200, relogio, dormir: async (alvo) => { if (agora < alvo) agora = alvo; } });
   assert.ok(j.omitidas.length > 0);
   assert.equal(j.completa, false);

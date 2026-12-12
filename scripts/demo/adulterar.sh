@@ -5,7 +5,7 @@
 #   scripts/demo/adulterar.sh            # com pausas curtas entre as etapas, para narrar
 #   scripts/demo/adulterar.sh --rapido   # sem pausas
 #
-# Trabalha numa CÓPIA temporária dos bancos do fluxo das capturas do slide 19
+# Trabalha numa CÓPIA temporária dos bancos da demonstração de integridade
 # (padrão: ~/medlog-runtime/demo-slide19; outra pasta com MEDLOG_DEMO_LEGADOS). Os bancos
 # originais e os dados do experimento nunca são alterados, e o ledger só é lido.
 set -euo pipefail

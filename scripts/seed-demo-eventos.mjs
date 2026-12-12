@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Semeia, pela API HTTP real, o cenário de referência da seção 6 de docs/eventos.md
+// Semeia, pela API HTTP real, o cenário de referência
 // (dados sintéticos) e executa as consultas da demonstração.
 //
 // Uso, a partir da raiz, com rede CA e API ativas:
@@ -23,6 +23,7 @@ const RUNTIME_DIR = process.env.MEDLOG_RUNTIME_DIR || join(homedir(), 'medlog-ru
 const TOKENS = process.env.MEDLOG_API_TOKENS || join(RUNTIME_DIR, 'api', 'tokens.json');
 const EVIDENCE_DIR = process.env.MEDLOG_SEED_EVIDENCE_DIR || join(ROOT, 'evidencias/eventos');
 
+// Calcula o SHA-256 hexadecimal do texto.
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 const DIPIRONA = sha('medlog-demo:dipirona-500mg-comprimido').slice(0, 32);
 
@@ -39,8 +40,10 @@ const links = {};
 const failures = [];
 const counters = { novos: 0, repetidos: 0, recusasEsperadas: 0, consultas: 0 };
 
+// Exibe o progresso da carga de demonstração.
 function log(tag, text) { console.log(`${tag.padEnd(22)} ${text}`); }
 
+// Envia uma requisição à API da demonstração.
 async function call(profile, method, path, body, key) {
   const token = tokens.get(profile);
   if (!token) throw new Error(`Perfil ${profile} ausente na configuração da API.`);
@@ -61,14 +64,17 @@ async function call(profile, method, path, body, key) {
   return { status: response.status, body: json };
 }
 
+// Interrompe a carga se uma condição esperada falhar.
 function check(name, condition, detail) {
   steps.push({ verificacao: name, passou: Boolean(condition), ...(detail !== undefined ? { detalhe: detail } : {}) });
   if (!condition) { failures.push(name); log('[FALHOU]', name + (detail !== undefined ? ` — ${JSON.stringify(detail)}` : '')); }
   return Boolean(condition);
 }
 
+// Gera a chave de idempotência de cada operação da demonstração.
 const keyOf = (label) => sha(`medlog-demo-eventos\0${label}`).slice(0, 32);
 
+// Aguarda a confirmação da operação enviada.
 async function waitOperation(profile, operationId) {
   for (let attempt = 0; attempt < 15; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -112,6 +118,7 @@ async function expectRefusal(label, profile, method, path, body, status, code) {
   else { failures.push(label); log('[FALHOU]', `${label}: esperado ${status} ${code}, obtido ${result.status} ${result.body?.error?.code ?? result.body?.status}`); }
 }
 
+// Consulta a API para conferir o cenário.
 async function query(profile, path) {
   const result = await call(profile, 'GET', path);
   counters.consultas++;
@@ -123,6 +130,7 @@ async function query(profile, path) {
   return result.body;
 }
 
+// Monta o envelope do evento de demonstração.
 function envelope(eventoId, tipo, sistemaOrigem, dataEvento, unidade, referencias, responsavelDeclarado) {
   return { eventoId, tipo, versao: 1, sistemaOrigem, dataEvento, unidade, referencias, responsavelDeclarado };
 }
@@ -149,6 +157,7 @@ const CPF1 = 'SYNTHETIC-CPF-0001';
 const CPF2 = 'SYNTHETIC-CPF-0002';
 const payloadDispensacao2 = { prontuario: 'SYNTHETIC-PRONT-0002', prescritor: 'SYNTHETIC-CRM-0002', posologia: '8/8h', observacao: 'Dispensação sintética para a demonstração' };
 
+// Garante a presença dos cadastros necessários.
 async function ensureCatalog() {
   const units = [
     { id: 'ALMOX', name: 'Almoxarifado municipal sintético', type: 'ALMOX', mspId: 'Org1MSP' },
@@ -171,6 +180,7 @@ async function ensureCatalog() {
   }
 }
 
+// Publica a sequência de eventos de demonstração.
 async function scenario() {
   console.log('\n== Cadeia de compra (almox-finance) ==');
   await record('almox-finance', '1. REQUISICAO', { envelope: envelope(ID.requisicao, 'REQUISICAO', 'compras', '2026-10-01T09:00:00-03:00', 'ALMOX', [], 'joana.almox'),
@@ -186,6 +196,7 @@ async function scenario() {
   await record('almox-finance', '3b. EMPENHO B', { envelope: envelope(ID.empenhoB, 'EMPENHO', 'compras', '2026-10-15T10:40:00-03:00', 'ALMOX', [ID.processo], 'maria.compras'),
     nucleo: { numeroEmpenho: '2026NE000124', fornecedor: FORNECEDOR_B, itens: [{ medicamentoId: DIPIRONA, quantidade: 400, precoUnitarioCentavos: 11 }] },
     payload: { dotacao: '10.301.0001.2001', observacao: 'Segundo fornecedor do pregão 12/2026' } });
+  // Monta o recebimento com os dados do lote e da nota fiscal.
   const receipt = (id, data, ref, lote, validade, caixas, porCaixa, nota) => ({
     envelope: envelope(id, 'RECEBIMENTO', 'almoxarifado', data, 'ALMOX', [ref], 'carlos.almox'),
     nucleo: { medicamentoId: DIPIRONA, lote, fabricante: 'Laboratório Sintético S.A.', validade, quantidadeEmbalagens: caixas, unidadesPorEmbalagem: porCaixa, quantidade: caixas * porCaixa },
@@ -226,6 +237,7 @@ async function scenario() {
     payload: { chamado: 'SYNTHETIC-CHAMADO-0042' } });
 }
 
+// Percorre as páginas de resultados da API.
 async function allPages(profile, params, pageSize) {
   const items = [];
   let bookmark = '';
@@ -241,8 +253,10 @@ async function allPages(profile, params, pageSize) {
   return { items, pages };
 }
 
+// Soma as quantidades de todos os itens ou de um recebimento específico.
 const sum = (items, id) => (items ?? []).filter((item) => !id || item.recebimentoId === id).reduce((total, item) => total + item.quantidade, 0);
 
+// Confere o cenário pelas consultas de eventos.
 async function queries() {
   const summary = {};
   console.log('\n== Consultas ==');
@@ -278,6 +292,7 @@ async function queries() {
     const nucleo = typeof detail?.privado?.nucleo === 'string' ? JSON.parse(detail.privado.nucleo) : detail?.privado?.nucleo;
     cpfs.push({ eventoId: node.eventoId, cpf: nucleo?.cpf, quantidade: sum(node.nucleoPublico?.itens) });
   }
+  // Confere se o rastreio chegou ao paciente com a quantidade esperada.
   const reached = (cpf, quantity) => cpfs.some((item) => item.cpf === cpf && item.quantidade === quantity);
   check('rastreio chega aos CPFs sintéticos 0001 (15) e 0002 (10)', reached(CPF1, 15) && reached(CPF2, 10), cpfs);
   const hiddenTrace = await query('ubs-a', `/v1/events/${ID.recebimentoA1}/trace`);
@@ -289,6 +304,7 @@ async function queries() {
   const confirmation = await query('ubs-a', `/v1/events/${ID.confirmacao}`);
   const secondDispense = await query('ubs-a', `/v1/events/${ID.dispensacao2}`);
   const loss = await query('ubs-a', `/v1/events/${ID.perda}`);
+  // Consulta a posição da UBS-A no instante escolhido.
   const position = async (at) => query('ubs-a', `/v1/units/UBS-A/position?${new URLSearchParams({ at })}`);
   // A tela usa segundos inteiros: arredonda para cima, ainda antes do evento seguinte.
   const ceilSecond = (iso) => new Date(Math.ceil(Date.parse(iso) / 1000) * 1000).toISOString().replace('.000Z', 'Z');
@@ -315,6 +331,7 @@ async function queries() {
   summary.historicoCpf0001 = history;
 
   const balance = await query('almox-finance', `/v1/purchases/${ID.processo}/balance`);
+  // Busca a linha de saldo do fornecedor.
   const line = (supplier) => balance?.itens.find((item) => item.fornecedor === supplier);
   const a = line(FORNECEDOR_A);
   const b = line(FORNECEDOR_B);
@@ -341,6 +358,7 @@ async function queries() {
   return summary;
 }
 
+// Coordena a carga e a conferência dos dados de demonstração.
 async function main() {
   const health = await fetch(API + '/health').then((response) => response.ok).catch(() => false);
   if (!health) { console.error(`API indisponível em ${API}. Inicie a rede e a API antes do seed.`); process.exit(2); }

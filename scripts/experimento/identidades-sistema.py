@@ -46,6 +46,7 @@ SYSTEMS = [
 
 
 def attrs_for(location, capabilities):
+    """Monta os atributos certificados do sistema."""
     return {"medlog.active": "true", "medlog.participant": "true", "medlog.location": location,
             **{"medlog." + cap: str(cap in capabilities).lower() for cap in CAPABILITIES}}
 
@@ -67,6 +68,7 @@ def ca_client(org, args, check=True):
 
 
 def write_private(path, data):
+    """Grava o arquivo com acesso restrito."""
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(data, indent=2) + "\n")
     tmp.chmod(0o600)
@@ -74,6 +76,7 @@ def write_private(path, data):
 
 
 def ou_config(msp):
+    """Gera a configuração das unidades organizacionais."""
     cert = next((msp / "cacerts").glob("*"))
     text = "NodeOUs:\n  Enable: true\n"
     for role in ["Client", "Peer", "Admin", "Orderer"]:
@@ -82,6 +85,7 @@ def ou_config(msp):
 
 
 def emit(org, ident, location, capabilities, creds):
+    """Produz os arquivos da identidade do sistema."""
     attrs = attrs_for(location, capabilities)
     domain = f"org{org}.example.com"
     msp = RUNTIME / "organizations/peerOrganizations" / domain / "users" / f"{ident}@{domain}" / "msp"
@@ -109,6 +113,7 @@ def emit(org, ident, location, capabilities, creds):
 
 
 def main():
+    """Prepara as identidades dos sistemas usados no experimento."""
     manifest_path = RUNTIME / "gateway-identities.json"
     if not manifest_path.exists():
         raise SystemExit(f"Rede CA não provisionada em {RUNTIME} (falta gateway-identities.json).")

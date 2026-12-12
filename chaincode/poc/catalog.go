@@ -5,6 +5,7 @@ import (
 	"time"
 )
 
+// catalogMetadata registra a autoria e o instante da transação no cadastro.
 func catalogMetadata(ctx contractapi.TransactionContextInterface, id string, who Identity) (CatalogMetadata, error) {
 	ts, err := ctx.GetStub().GetTxTimestamp()
 	if err != nil {
@@ -16,6 +17,7 @@ func catalogMetadata(ctx contractapi.TransactionContextInterface, id string, who
 	return CatalogMetadata{ID: id, SchemaVersion: 1, RecordedAt: time.Unix(ts.Seconds, int64(ts.Nanos)).UTC().Format(time.RFC3339Nano), TransactionID: ctx.GetStub().GetTxID(), Author: Author{who.MSPID, who.Name}, Active: true}, nil
 }
 
+// RegisterMedication cadastra um medicamento com controle de repetição.
 func (c *Contract) RegisterMedication(ctx contractapi.TransactionContextInterface, opID, id, payloadJSON string) (string, error) {
 	who, err := participant(ctx)
 	if err != nil {
@@ -48,6 +50,7 @@ func (c *Contract) RegisterMedication(ctx contractapi.TransactionContextInterfac
 	return finish(ctx, opID, digest)
 }
 
+// GetMedication consulta um medicamento pelo identificador.
 func (c *Contract) GetMedication(ctx contractapi.TransactionContextInterface, id string) (string, error) {
 	if _, err := participant(ctx); err != nil {
 		return "", err
@@ -62,6 +65,7 @@ func (c *Contract) GetMedication(ctx contractapi.TransactionContextInterface, id
 	return encode(record)
 }
 
+// RegisterUnit cadastra uma unidade após validar a autorização do participante.
 func (c *Contract) RegisterUnit(ctx contractapi.TransactionContextInterface, opID, id, payloadJSON string) (string, error) {
 	who, err := signedParticipant(ctx)
 	if err != nil {
@@ -77,9 +81,8 @@ func (c *Contract) RegisterUnit(ctx contractapi.TransactionContextInterface, opI
 	if err != nil {
 		return "", err
 	}
-	// A single CA-authorized Org1 manager may create its own initial ALMOX.
-	// Both missing keys are read, so simultaneous bootstrap attempts conflict at
-	// Fabric validation. This exception grants no other operation or location.
+	// Somente o gestor da Org1 autorizado pela CA pode criar o próprio ALMOX inicial.
+	// A leitura das duas chaves ausentes faz tentativas simultâneas conflitarem na validação.
 	bootstrap := false
 	localRaw, err := ctx.GetStub().GetState("unit:" + who.Location)
 	if err != nil {
@@ -119,6 +122,7 @@ func (c *Contract) RegisterUnit(ctx contractapi.TransactionContextInterface, opI
 	return finish(ctx, opID, digest)
 }
 
+// GetUnit consulta uma unidade pelo identificador.
 func (c *Contract) GetUnit(ctx contractapi.TransactionContextInterface, id string) (string, error) {
 	if _, err := participant(ctx); err != nil {
 		return "", err

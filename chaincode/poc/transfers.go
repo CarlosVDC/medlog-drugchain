@@ -1,4 +1,3 @@
-// MedLog NET-05 isolated proof. See README.md for scope and responsibilities.
 package main
 
 import (
@@ -6,6 +5,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
+// SendTransfer baixa o estoque da origem e registra a remessa em trânsito.
 func (c *Contract) SendTransfer(ctx contractapi.TransactionContextInterface, op, id, src, dst, raw string) (string, error) {
 	who, e := participant(ctx)
 	if e != nil {
@@ -68,6 +68,7 @@ func consumeStock(ctx contractapi.TransactionContextInterface, loc string, a []A
 	return write(ctx, "stock:"+loc, left)
 }
 
+// ConfirmTransfer incorpora a remessa ao estoque de destino e confirma o recebimento.
 func (c *Contract) ConfirmTransfer(ctx contractapi.TransactionContextInterface, op, id string) (string, error) {
 	who, e := participant(ctx)
 	if e != nil {

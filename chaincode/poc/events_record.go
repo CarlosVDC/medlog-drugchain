@@ -26,10 +26,7 @@ var eventHandlers = map[string]func(*eventInput) error{
 	tipoDispensacao: recordDispensation, tipoPerda: recordLoss, tipoCorrecao: recordCorrection,
 }
 
-// RecordEvent registra um evento de sistema de origem (docs/eventos.md).
-// O envelope é público; nucleo e payload chegam em transient com bytes JCS e
-// têm seus SHA-256 conferidos com payloadHash e nucleoHash. O autor vem do
-// certificado; a idempotência segue o catálogo (opID por autor).
+// RecordEvent confere os hashes do núcleo e do conteúdo de origem e registra o evento pelo autor certificado.
 func (c *Contract) RecordEvent(ctx contractapi.TransactionContextInterface, opID, envelopeJSON, payloadHash, nucleoHash string) (string, error) {
 	who, err := participant(ctx)
 	if err != nil {

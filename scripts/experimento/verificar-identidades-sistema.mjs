@@ -23,12 +23,15 @@ const RUNTIME_DIR = process.env.MEDLOG_RUNTIME_DIR || join(homedir(), 'medlog-ru
 const TOKENS = process.env.MEDLOG_API_TOKENS || join(RUNTIME_DIR, 'api', 'tokens.json');
 const EVIDENCE = process.env.MEDLOG_IDENTIDADES_EVIDENCE || join(ROOT, 'evidencias/experimento/identidades-sistema-verificacao.json');
 
+// Calcula o SHA-256 hexadecimal do texto.
 const sha = (text) => createHash('sha256').update(text).digest('hex');
+// Deriva a chave de idempotência da verificação de identidade.
 const keyOf = (label) => sha(`medlog-experimento-identidades\0${label}`).slice(0, 32);
 const PARACETAMOL = sha('medlog-experimento:paracetamol-500mg-comprimido').slice(0, 32);
 const tokens = new Map(JSON.parse(readFileSync(TOKENS, 'utf8')).map((entry) => [entry.id, entry.token]));
 const results = [];
 
+// Envia uma requisição com a identidade em teste.
 async function call(profile, method, path, body, key) {
   const token = tokens.get(profile);
   if (!token) throw new Error(`Identidade ${profile} ausente na configuração da API (rode scripts/experimento/identidades-sistema.py e reinicie a API).`);
@@ -40,11 +43,13 @@ async function call(profile, method, path, body, key) {
   return { status: response.status, body: json };
 }
 
+// Registra o resultado de uma verificação.
 function note(entry) {
   results.push(entry);
   console.log(`${entry.passou ? 'ok   ' : 'FALHA'} ${entry.identidade.padEnd(16)} ${entry.acao} → ${entry.obtido}`);
 }
 
+// Monta o envelope com a origem e os vínculos do evento.
 const env = (eventoId, tipo, sistemaOrigem, dataEvento, unidade, referencias = []) =>
   ({ eventoId, tipo, versao: 1, sistemaOrigem, dataEvento, unidade, referencias, responsavelDeclarado: `sistema.${sistemaOrigem}` });
 
@@ -74,6 +79,7 @@ async function refused(identidade, acao, method, path, body) {
     obtido: `HTTP ${r.status} ${r.body?.error?.code ?? r.body?.status ?? ''}` });
 }
 
+// Consulta a API para conferir os dados registrados.
 async function query(identidade, acao, path, validate) {
   const r = await call(identidade, 'GET', path);
   const passou = r.status === 200 && validate(r.body);
@@ -81,6 +87,7 @@ async function query(identidade, acao, path, validate) {
   return r.body;
 }
 
+// Exercita as permissões das identidades de sistema.
 async function main() {
   const startedAt = new Date().toISOString();
   // Catálogo é do almox-admin (canManageCatalog), não de um sistema do experimento.
@@ -91,6 +98,7 @@ async function main() {
     if (created.body?.status !== 'VALID') throw new Error(`Cadastro do medicamento do experimento falhou (HTTP ${created.status}).`);
   } else if (med.status !== 200) throw new Error(`Consulta do medicamento falhou (HTTP ${med.status}). As unidades já foram semeadas?`);
 
+  // Monta uma lista com a quantidade indicada de paracetamol.
   const item = (quantidade) => [{ medicamentoId: PARACETAMOL, quantidade }];
   console.log('\n== sys-compras (Org1, ALMOX): aquisição e empenho ==');
   await allowed('sys-compras', 'registrar REQUISICAO', { envelope: env('exp-ident-req-0001', 'REQUISICAO', 'compras', '2026-11-20T09:00:00-03:00', 'ALMOX'),

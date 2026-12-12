@@ -1,10 +1,13 @@
 export class ApiError extends Error {
+  // Guarda os detalhes da falha da API.
   constructor(message, status = 0, code = 'NETWORK_ERROR') { super(message); this.status = status; this.code = code; }
 }
 // Perfil que esta aba acredita estar usando. Só é enviado quando o BFF permite trocar de perfil;
 // o BFF confere o valor e nunca o repassa à API.
 let declaredProfile = null;
+// Define o perfil informado nas próximas chamadas.
 export function setDeclaredProfile(profileId) { declaredProfile = profileId || null; }
+// Envia a requisição com o perfil atual e trata a resposta.
 export async function request(path, options = {}) {
   let response;
   const headers = { Accept: 'application/json', ...(declaredProfile ? { 'X-MedLog-Profile': declaredProfile } : {}), ...options.headers };
@@ -19,6 +22,7 @@ export async function request(path, options = {}) {
   }
   return body;
 }
+// Percorre as páginas de uma consulta e reúne os registros.
 export async function allPages(resource) {
   const items = []; const ids = new Set(); const seen = new Set(); let bookmark = '';
   for (let page = 0; page < 25; page++) {
@@ -32,22 +36,34 @@ export async function allPages(resource) {
   }
   return { items, complete: false };
 }
+// Envia o corpo em JSON por POST.
 const jsonPost = (path, body, extraHeaders = {}) => request(path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...extraHeaders }, body: JSON.stringify(body) });
+// Cria o cadastro com a chave de idempotência.
 export const createRecord = (resource, operationId, payload) => jsonPost('/' + resource, payload, { 'Idempotency-Key': operationId });
+// Consulta o estado da operação sem reenviá-la.
 export const reconcile = operationId => request('/operations/' + encodeURIComponent(operationId));
+// Solicita a troca de perfil da sessão.
 export const switchProfile = profileId => jsonPost('/session/profile', { perfil: profileId });
 
-// Eventos (docs/eventos.md, seção 5). Os caminhos seguem a lista fechada do BFF.
+// Eventos. Os caminhos seguem a lista fechada do BFF.
+// Publica o evento com a chave de idempotência.
 export const recordEvent = (operationId, event) => jsonPost('/events', event, { 'Idempotency-Key': operationId });
+// Consulta os eventos com os filtros selecionados.
 export function listEvents(filter = {}) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(filter)) if (value !== undefined && value !== null && value !== '') query.set(key, String(value));
   const text = query.toString();
   return request('/events' + (text ? '?' + text : ''));
 }
+// Consulta o evento pelo identificador.
 export const getEvent = eventoId => request('/events/' + encodeURIComponent(eventoId));
+// Busca os ancestrais e descendentes do evento.
 export const traceEvent = eventoId => request('/events/' + encodeURIComponent(eventoId) + '/trace');
+// Confere o conteúdo fornecido com os hashes registrados.
 export const verifyEvent = (eventoId, body) => jsonPost('/events/' + encodeURIComponent(eventoId) + '/verify', body);
+// Consulta o estoque da unidade no instante indicado.
 export const positionAt = (unitId, at) => request('/units/' + encodeURIComponent(unitId) + '/position?' + new URLSearchParams({ at }));
+// Busca as dispensações pelo CPF.
 export const patientHistory = cpf => request('/patients/' + encodeURIComponent(cpf) + '/dispensations');
+// Consulta o saldo do processo de compra.
 export const purchaseBalance = processoId => request('/purchases/' + encodeURIComponent(processoId) + '/balance');

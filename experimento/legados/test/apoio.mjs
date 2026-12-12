@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { hashesDoEvento, SistemaLegado } from '../sistemas.mjs';
 import { projecaoEsperada } from '../reconciliador.mjs';
 
+// Cria uma pasta temporária para os bancos de teste.
 export const pastaTemporaria = () => mkdtempSync(join(tmpdir(), 'medlog-q1-'));
 
 /**
@@ -12,8 +13,10 @@ export const pastaTemporaria = () => mkdtempSync(join(tmpdir(), 'medlog-q1-'));
  * publicado (hashes e projeção pública), e responde como GET /v1/events/:id.
  */
 export class LedgerFalso {
+  // Inicializa o armazenamento de teste da API.
   constructor() { this.registros = new Map(); this.falhas = 0; this.consultas = 0; }
 
+  // Simula o registro do evento.
   gravar(evento, transacao = 'tx-' + evento.envelope.eventoId) {
     const h = hashesDoEvento(evento);
     const proj = projecaoEsperada(evento);
@@ -27,6 +30,7 @@ export class LedgerFalso {
     return { status: 201, body: { status: 'VALID', transactionId: transacao, eventoId: evento.envelope.eventoId, ...h } };
   }
 
+  // Busca o evento no cliente simulado.
   async obterEvento(eventoId) {
     this.consultas++;
     if (this.falhas > 0) { this.falhas--; return { status: 503, body: { error: { code: 'LEDGER_UNAVAILABLE' } } }; }
@@ -37,6 +41,7 @@ export class LedgerFalso {
 
 /** Cliente falso: publicar grava no LedgerFalso. */
 export function clienteFalso(ledger) {
+  // Grava uma cópia do corpo no ledger simulado.
   return { gravar: async (_caminho, corpo) => ledger.gravar(JSON.parse(JSON.stringify(corpo))) };
 }
 
@@ -64,5 +69,6 @@ export async function cenarioCompleto() {
   await S1.publicar(REC, '2'.repeat(32));
   await S2.publicar('almoxarifado-env1', '3'.repeat(32));
   await S3.publicar('dispensacao-d1', '4'.repeat(32));
+  // Fecha as conexões dos três sistemas de teste.
   return { dir, ledger, S1, S2, S3, fechar: () => [S1, S2, S3].forEach((s) => s.fechar()) };
 }

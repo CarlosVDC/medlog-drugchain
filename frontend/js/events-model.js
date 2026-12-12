@@ -1,4 +1,4 @@
-// Vocabulário de eventos de docs/eventos.md (seções 1 a 4) e formatação compartilhada pelas telas.
+// Vocabulário de eventos e formatação compartilhada pelas telas.
 // Nada aqui decide regra de negócio: as capacidades só orientam a interface; quem autoriza é o contrato.
 import { state } from './state.js';
 import { escape as e, number, dateTime } from './components.js';
@@ -39,10 +39,14 @@ export const EVENT_ID_RE = /^[a-z0-9][a-z0-9._-]{2,63}$/;
 export const ORIGIN_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;
 export const CPF_RE = /^SYNTHETIC-CPF-[0-9A-Za-z-]{1,40}$/;
 
+// Obtém o nome legível do tipo de evento.
 export const typeLabel = tipo => EVENT_TYPES[tipo]?.label ?? String(tipo ?? 'Evento');
+// Identifica o grupo visual do evento.
 export const typeGroup = tipo => EVENT_TYPES[tipo]?.group ?? 'anotacao';
+// Monta o marcador do tipo de evento com a cor do grupo.
 export const typeBadge = tipo => `<span class="event-type type-${e(typeGroup(tipo))}">${e(typeLabel(tipo))}</span>`;
 
+// Confere uma permissão da sessão ativa.
 export const can = capability => Boolean(state.session?.permissions?.[capability]);
 /** Indica se o perfil atual, pelos atributos declarados, pode registrar o tipo. Correção: autor do original ou auditoria. */
 export function profileAllows(tipo) {
@@ -51,10 +55,13 @@ export function profileAllows(tipo) {
   if (type.group === 'compra' && state.session?.unidade !== 'ALMOX') return false;
   return type.capability ? can(type.capability) : true;
 }
+// Verifica se o perfil pode consultar compras.
 export const canSeePurchases = () => can('canPurchase') || can('canApprove') || can('canFinanceRead');
+// Traduz as capacidades da sessão em rótulos.
 export const capabilityList = session => (session?.capabilities ?? []).map(id => CAPABILITY_LABELS[id] ?? id);
 
 // ---------- Datas ----------
+// Completa com zero à esquerda até dois caracteres.
 const pad = value => String(value).padStart(2, '0');
 /** Converte o valor de <input type="datetime-local"> para RFC 3339 com o fuso do navegador. */
 export function toRfc3339(localValue) {
@@ -63,6 +70,7 @@ export function toRfc3339(localValue) {
   if (Number.isNaN(date.getTime())) return '';
   return dateToRfc3339(date);
 }
+// Converte a data em um instante no padrão RFC 3339.
 export function dateToRfc3339(date) {
   const offset = -date.getTimezoneOffset();
   const sign = offset >= 0 ? '+' : '-';
@@ -73,17 +81,21 @@ export function dateToRfc3339(date) {
 export function toLocalInput(date = new Date(), seconds = false) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}${seconds ? ':' + pad(date.getSeconds()) : ''}`;
 }
+// Formata o rótulo do dia na linha do tempo.
 export function dayLabel(value) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Data não informada';
   const text = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date);
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+// Formata apenas a hora do evento.
 export function timeOnly(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(date);
 }
+// Formata o instante completo para exibição.
 export const fullDateTime = value => { const date = new Date(value); return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'medium' }).format(date); };
+// Converte centavos em reais no formato brasileiro.
 export const money = cents => Number.isFinite(Number(cents)) ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(Number(cents) / 100) : '—';
 
 // ---------- Registros ----------
@@ -93,6 +105,7 @@ export function eventRecord(raw) {
   const record = raw.evento && typeof raw.evento === 'object' && !raw.eventoId ? raw.evento : raw;
   return typeof record.eventoId === 'string' ? record : null;
 }
+// Extrai a parte privada disponível no registro.
 export function privatePart(record) {
   const privado = record?.privado;
   if (!privado || typeof privado !== 'object') return null;
@@ -104,6 +117,7 @@ export function privatePart(record) {
   if (typeof nucleo === 'string') { try { nucleo = JSON.parse(nucleo); } catch { /* mantém texto */ } }
   return { nucleo, payload, payloadText };
 }
+// Localiza os itens de medicamento do evento.
 export function eventItems(record) {
   const priv = privatePart(record)?.nucleo;
   const fromPublic = Array.isArray(record?.nucleoPublico?.itens) ? record.nucleoPublico.itens : null;
@@ -112,7 +126,9 @@ export function eventItems(record) {
   if (priv && typeof priv === 'object' && priv.medicamentoId) return [priv];
   return [];
 }
+// Busca o medicamento no catálogo local.
 export function medication(id) { return state.medications.find(item => item.id === id); }
+// Obtém o nome de exibição do medicamento.
 export function medicationName(id, withStrength = true) {
   const found = medication(id);
   if (!found) return id ? 'Medicamento #' + String(id).slice(0, 8) : 'Medicamento';
@@ -123,6 +139,7 @@ export function medicationUnit(id, quantity = 2) {
   const unit = medication(id)?.unit ?? 'unidade';
   return Number(quantity) === 1 || !/[aeiouáéíóú]$/i.test(unit) ? unit : unit + 's';
 }
+// Resume os itens movimentados pelo evento.
 export function itemsSummary(items, max = 3) {
   if (!items.length) return '';
   const parts = items.slice(0, max).map(item => `${number(item.quantidade)} ${medicationUnit(item.medicamentoId, item.quantidade)} de ${medicationName(item.medicamentoId)}${item.lote ? ' · lote ' + item.lote : ''}`);
@@ -171,11 +188,13 @@ export function canonical(value) {
   if (typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
   throw new Error('Tipo de valor não suportado no JSON.');
 }
+// Calcula o SHA-256 hexadecimal no navegador.
 export async function sha256Hex(text) {
   if (!globalThis.crypto?.subtle) return null;
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
+// Mede o tamanho do texto em bytes UTF-8.
 export const byteLength = text => new TextEncoder().encode(text).length;
 
 // ---------- Erros em linguagem clara ----------
@@ -196,6 +215,7 @@ const BUSINESS_ERRORS = {
   UNEXPECTED_RESPONSE: ['Resposta inesperada', 'O serviço respondeu em um formato que esta tela não reconhece.'],
   NETWORK_ERROR: ['Sem conexão', 'Não foi possível falar com o servidor local.'],
 };
+// Traduz a falha em uma descrição legível.
 export function describeError(error) {
   const raw = String(error?.code ?? '');
   const fromMessage = /MEDLOG_[A-Z_]+/.exec(String(error?.message ?? ''))?.[0];
@@ -203,12 +223,15 @@ export function describeError(error) {
   const known = BUSINESS_ERRORS[code];
   return { code: raw || code || 'ERRO', title: known?.[0] ?? 'Não foi possível concluir', text: known?.[1] ?? 'A operação não foi concluída.', detail: error?.message ?? '' };
 }
+// Monta o aviso de erro para a tela.
 export function errorNotice(error, context = '') {
   const info = describeError(error);
   return `<div class="notice danger business-error" role="alert"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 10 17H2L12 3Z"/><path d="M12 9v5m0 3v1"/></svg><div><strong>${e(info.title)}</strong><p>${e(context ? context + ' ' : '')}${e(info.text)}</p>${info.detail && info.detail !== info.text ? `<p class="error-detail">Mensagem do serviço: ${e(info.detail)}</p>` : ''}<p class="error-code">Código: <code>${e(info.code)}</code></p></div></div>`;
 }
 
+// Monta uma etiqueta com o identificador do evento.
 export const eventIdTag = id => `<span class="id-tag event-id">${e(id)}</span>`;
+// Combina a data do evento com a unidade quando disponível.
 export const recordedLine = record => `${dateTime(record.dataEvento)}${record.unidade ? ' · ' + record.unidade : ''}`;
 /** Rótulo para listas de sugestões de referência. */
 export function eventOptionLabel(record) {

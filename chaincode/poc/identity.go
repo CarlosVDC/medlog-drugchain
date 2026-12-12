@@ -5,8 +5,7 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
-// signedParticipant uses the identity obtained by the peer from the signed
-// proposal. No certificate CN, HTTP role or caller-supplied MSP grants authority.
+// signedParticipant obtém a identidade e as permissões do certificado da proposta assinada.
 func signedParticipant(ctx contractapi.TransactionContextInterface) (Identity, error) {
 	ci := ctx.GetClientIdentity()
 	msp, err := ci.GetMSPID()
@@ -47,13 +46,14 @@ func signedParticipant(ctx contractapi.TransactionContextInterface) (Identity, e
 		}
 		*cap.target = exists && value == "true"
 	}
-	// An incorrectly issued UBS capability cannot grant almox-only authority.
+	// Uma permissão emitida por engano para a UBS não concede poderes exclusivos do almoxarifado.
 	if msp != "Org1MSP" {
 		who.Purchase, who.Approve, who.Finance, who.ManageCatalog = false, false, false, false
 	}
 	return who, nil
 }
 
+// registeredUnit busca o cadastro da unidade informada ou sinaliza ausência.
 func registeredUnit(ctx contractapi.TransactionContextInterface, loc string) (*Unit, error) {
 	if !validLocationID(loc) {
 		return nil, validation("invalid unit ID")
@@ -72,6 +72,7 @@ func registeredUnit(ctx contractapi.TransactionContextInterface, loc string) (*U
 	return &unit, nil
 }
 
+// participant valida a identidade assinada e o vínculo com a unidade.
 func participant(ctx contractapi.TransactionContextInterface) (Identity, error) {
 	who, err := signedParticipant(ctx)
 	if err != nil {
@@ -87,6 +88,7 @@ func participant(ctx contractapi.TransactionContextInterface) (Identity, error) 
 	return who, nil
 }
 
+// financeAuth verifica a autorização de acesso financeiro.
 func financeAuth(ctx contractapi.TransactionContextInterface) error {
 	who, err := participant(ctx)
 	if err != nil {

@@ -5,6 +5,7 @@ import { aguardarVisivel, FalhaPreparacao } from '../fixtures.mjs';
 
 test('aguarda até o evento ficar visível para a identidade e registra a espera', async () => {
   let n = 0;
+  // Simula visibilidade a partir da terceira consulta.
   const cliente = { identidade: 'ubs-a', get: async () => ({ status: ++n < 3 ? 404 : 200, body: {} }) };
   const pedidos = [];
   await aguardarVisivel(cliente, 'almoxarifado-x', 'visibilidade', pedidos);
@@ -13,6 +14,7 @@ test('aguarda até o evento ficar visível para a identidade e registra a espera
 });
 
 test('falha a preparação se o evento não aparecer no prazo', async () => {
+  // Simula um evento que permanece ausente.
   const cliente = { identidade: 'ubs-a', get: async () => ({ status: 404, body: { error: { code: 'NOT_FOUND' } } }) };
   await assert.rejects(() => aguardarVisivel(cliente, 'almoxarifado-x', 'visibilidade', [], 250), FalhaPreparacao);
 });

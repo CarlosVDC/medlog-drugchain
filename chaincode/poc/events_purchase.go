@@ -8,9 +8,10 @@ import (
 	"github.com/hyperledger/fabric-contract-api-go/v2/contractapi"
 )
 
-// Cadeia de compra (docs/eventos.md, seção 3.1). Todo o núcleo fica em
+// Cadeia de compra. Todo o núcleo fica em
 // financeAlmox; o saldo acumulado do processo fica em purchase:<processoId>.
 
+// activeMedication confere se o medicamento está cadastrado e ativo.
 func activeMedication(ctx contractapi.TransactionContextInterface, id string) error {
 	if err := validID(id); err != nil {
 		return err
@@ -28,8 +29,10 @@ func activeMedication(ctx contractapi.TransactionContextInterface, id string) er
 	return nil
 }
 
+// validPrice confere os limites do preço.
 func validPrice(p int64) bool { return p >= 1 && p <= maxQuantity }
 
+// recordRequisition registra os itens requisitados para compra.
 func recordRequisition(in *eventInput) error {
 	var n requisitionNucleus
 	if err := strictDecode(in.nucleo, maxNucleoBytes, &n); err != nil {
@@ -52,6 +55,7 @@ func recordRequisition(in *eventInput) error {
 	return nil
 }
 
+// recordProcess registra o processo vinculado à requisição.
 func recordProcess(in *eventInput) error {
 	var n processNucleus
 	if err := strictDecode(in.nucleo, maxNucleoBytes, &n); err != nil {
@@ -101,6 +105,7 @@ func recordProcess(in *eventInput) error {
 	return putPrivate(in.ctx, colFinance, "purchase:"+in.env.EventoID, balance)
 }
 
+// recordCommitment registra o empenho contra o saldo do processo.
 func recordCommitment(in *eventInput) error {
 	var n commitmentNucleus
 	if err := strictDecode(in.nucleo, maxNucleoBytes, &n); err != nil {
@@ -208,6 +213,7 @@ func recordPurchaseReceipt(in *eventInput) error {
 	return putPrivate(in.ctx, colFinance, "purchase:"+processID, balance)
 }
 
+// findLine localiza a linha correspondente no conjunto de itens.
 func findLine(b *PurchaseBalance, med, supplier string) *PurchaseLine {
 	for i := range b.Linhas {
 		if b.Linhas[i].MedicamentoID == med && b.Linhas[i].Fornecedor == supplier {

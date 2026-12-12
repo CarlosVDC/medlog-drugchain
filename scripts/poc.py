@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Isolated NET-05 proof. Never invokes the sample's global cleanup scripts."""
+"""Executa a prova de conceito em uma rede Fabric isolada."""
 
 import argparse
 import base64
@@ -41,6 +41,7 @@ ENV.update(
 
 
 def run(args, env=None, cwd=None, check=True):
+    """Executa o comando e captura a saída para diagnóstico."""
     p = subprocess.run(
         [str(x) for x in args],
         env=env or ENV,
@@ -54,10 +55,12 @@ def run(args, env=None, cwd=None, check=True):
 
 
 def compose(*args):
+    """Executa o Docker Compose no contexto da rede."""
     return run(["docker", "compose", "-p", PROJECT, "-f", RUN / "compose.json", *args])
 
 
 def pem(org, peer=False, tls=False):
+    """Obtém o conteúdo do certificado em formato PEM."""
     base = RUN / "organizations/peerOrganizations" / f"org{org}.example.com"
     if peer:
         return base / "peers" / f"peer0.org{org}.example.com"
@@ -65,6 +68,7 @@ def pem(org, peer=False, tls=False):
 
 
 def peer_env(org=1, user="Admin"):
+    """Prepara as variáveis do peer e da identidade."""
     e = ENV.copy()
     base = pem(org)
     e.update(
@@ -88,6 +92,7 @@ ORDER = (
 
 
 def orderargs():
+    """Monta os argumentos de conexão ao ordenador."""
     return [
         "-o",
         f"localhost:{7050 + PORT_OFFSET}",
@@ -100,6 +105,7 @@ def orderargs():
 
 
 def targets(orgs):
+    """Monta os argumentos dos peers de destino."""
     a = []
     for org in orgs:
         a += [
@@ -112,6 +118,7 @@ def targets(orgs):
 
 
 def prepare():
+    """Prepara os arquivos da rede e recusa sobrescrever o ambiente existente."""
     if RUN.exists():
         raise RuntimeError(
             "Runtime exists. Inspect it; use explicit stop. Never reset data automatically."
@@ -153,7 +160,7 @@ def prepare():
             ]
         )
     config = (SAMPLE / "test-network/configtx/configtx.yaml").read_text()
-    # Anchor peers are required to disseminate the shared private patient data across MSPs.
+    # Os peers âncora permitem compartilhar dados privados de pacientes entre organizações.
     for org, port in [(1, 7051), (2, 9051)]:
         marker = (
             f"    MSPDir: ../organizations/peerOrganizations/org{org}.example.com/msp"
@@ -283,9 +290,10 @@ def prepare():
 
 
 def start():
+    """Inicia os serviços e prepara o canal da rede."""
     manifest = json.loads((RUN / "compose.json").read_text())
     services = manifest["services"]
-    # Resolve and persist platform-specific image digests for this execution.
+    # Registra os hashes das imagens para a plataforma desta execução.
     for image in list(
         dict.fromkeys(
             [s["image"] for s in services.values()]
@@ -392,6 +400,7 @@ def start():
 
 
 def deploy():
+    """Instala e ativa o contrato no canal."""
     current = run(
         [
             "peer",
@@ -432,7 +441,7 @@ def deploy():
     manifest = json.loads((RUN / "compose.json").read_text())
     packages = {}
     for org in (1, 2):
-        # Dedicated SAN certificate, signed by this fixture organization's TLS CA.
+        # Certificado com SAN próprio, assinado pela autoridade TLS da organização de teste.
         material = RUN / f"ccaas-org{org}"
         material.mkdir(exist_ok=True, mode=0o700)
         if not (material / "server.crt").exists():
@@ -677,6 +686,7 @@ checks = []
 
 
 def call(org, user, method, args=(), private=None, query=False, fail=None):
+    """Executa uma consulta ou transação com a identidade selecionada."""
     command = [
         "peer",
         "chaincode",
@@ -734,6 +744,7 @@ def call(org, user, method, args=(), private=None, query=False, fail=None):
 
 
 def verify():
+    """Exercita as movimentações e confere os resultados da rede."""
     ident = lambda: uuid.uuid4().hex
     entry = ident()
     t1, t2, t3, disp = [ident() for _ in range(4)]
@@ -751,6 +762,7 @@ def verify():
     raw = lambda parent, end: json.dumps(allocation(parent, end))
 
     def available(loc, org=1, user="User1"):
+        """Consulta a quantidade disponível na localização."""
         return call(org, user, "GetStock", [loc], query=True)["available"]
 
     call(
@@ -892,13 +904,14 @@ def verify():
 
 
 def recover_audit():
-    """One-time recovery for the original run that failed only decoding QSCC output."""
+    """Recupera a auditoria após falha na decodificação da resposta do QSCC."""
     trace = json.loads((EVID / "trace.json").read_text())
     disp = trace[0]["id"]
     entry = trace[0]["allocations"][0]["entryId"]
     finance = call(1, "User1", "GetEntryFinance", [entry], query=True)
 
     def couch(path):
+        """Consulta o CouchDB e decodifica a resposta JSON."""
         return json.loads(
             run(
                 [
@@ -992,7 +1005,7 @@ def recover_audit():
     }
     assert stocks == {"ALMOX": 700, "UBS-A": 180, "UBS-B": 70, "UBS-C": 40}
     assert call(1, "User1", "GetDispenseCost", [disp], query=True)["costCents"] == 200
-    # These original assertions completed before trace.json was emitted and QSCC failed.
+    # Estas verificações terminaram antes da geração de trace.json e da falha do QSCC.
     original_checks = [
         "Dispense rejected: allocation unavailable",
         "ConfirmTransfer rejected: destination authorization denied",
@@ -1035,7 +1048,7 @@ def recover_audit():
 
 
 def validate_reads(context):
-    """Repeat read-only assertions and verify actual Mango plans on both peers."""
+    """Repete as consultas e confere os planos Mango nos dois peers."""
     current_checks = []
     for org, user in [(1, "User1"), (2, "User1"), (2, "User2"), (2, "User3")]:
         rows = call(
@@ -1143,6 +1156,7 @@ def validate_reads(context):
 
 
 def audit(context=None):
+    """Audita os dados registrados na rede de teste."""
     if context is None:
         context = json.loads((RUN / "audit-context.json").read_text())
     current_reads = validate_reads(context)
@@ -1153,11 +1167,12 @@ def audit(context=None):
     transactions = context["transactions"]
     checks = context["checks"]
     stocks = context["stocks"]
-    # Raw blocks and decoded blocks remain local; only hashes and checks enter Git.
+    # Os blocos brutos e decodificados ficam locais. Só os hashes e as verificações vão para o Git.
     blocks = RUN / "blocks"
     blocks.mkdir(exist_ok=True)
 
     def ledger_height(org):
+        """Consulta a altura do ledger."""
         info = run(
             ["peer", "channel", "getinfo", "-c", "medlog"], env=peer_env(org)
         ).stdout
@@ -1185,7 +1200,7 @@ def audit(context=None):
     blockhashes = []
     for number in range(height):
         target = blocks / f"{number}.pb"
-        # QSCC reads the committed peer ledger, including peer validation flags.
+        # O QSCC lê o ledger confirmado, inclusive os indicadores de validação do peer.
         block_result = subprocess.run(
             [
                 str(BIN / "peer"),
@@ -1256,8 +1271,9 @@ def audit(context=None):
     for needle in needles:
         assert needle not in logs, "private data in service logs"
 
-    # Read CouchDB from inside each isolated container; no host CouchDB ports exposed.
+    # Consulta o CouchDB dentro de cada contêiner isolado, sem expor portas no hospedeiro.
     def couch(org, path):
+        """Consulta o CouchDB da organização indicada."""
         p = run(
             [
                 "docker",
@@ -1274,7 +1290,7 @@ def audit(context=None):
 
     dbs = {str(org): couch(org, "_all_dbs") for org in (1, 2)}
     assert any("finance" in x.lower() for x in dbs["1"])
-    # Collection hash databases are public and are expected; actual pvt finance database must not exist on UBS.
+    # As bases de hashes são públicas. A base financeira privada deve estar ausente na UBS.
     assert not any("pvt" in x.lower() and "finance" in x.lower() for x in dbs["2"])
     for db in dbs["2"]:
         content = json.dumps(couch(2, db + "/_all_docs?include_docs=true"))
@@ -1352,6 +1368,7 @@ def audit(context=None):
 
 
 def main():
+    """Seleciona e executa a ação da rede de teste."""
     p = argparse.ArgumentParser()
     p.add_argument(
         "action",
@@ -1385,7 +1402,7 @@ def main():
     if a == "status":
         print(compose("ps").stdout)
     if a == "stop":
-        # Only peers from this project's runtime and the installed package ID qualify.
+        # Considera apenas os peers desta rede e o identificador do pacote instalado.
         if (RUN / "package-id").exists():
             package = (RUN / "package-id").read_text().strip().replace(":", "-")
             items = [
@@ -1402,7 +1419,7 @@ def main():
             ]
             if ids:
                 run(["docker", "stop", *ids])
-        print(compose("stop").stdout)  # Retain volumes/certificates; no global cleanup.
+        print(compose("stop").stdout)  # Preserva volumes e certificados sem executar limpeza global.
 
 
 if __name__ == "__main__":

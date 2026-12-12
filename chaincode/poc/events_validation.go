@@ -25,6 +25,7 @@ var (
 	maxFutureEventAge = 5 * time.Minute
 )
 
+// validEventID valida o formato do identificador do evento.
 func validEventID(id string) bool { return eventIDPattern.MatchString(id) }
 
 // derivedID gera o identificador interno (32 hex) de entradas, remessas,
@@ -65,6 +66,7 @@ func validText(s string, max int) bool {
 	return !unicode.IsSpace(first) && !unicode.IsSpace(last)
 }
 
+// validQuantity confere os limites da quantidade.
 func validQuantity(q int64) bool { return q >= 1 && q <= maxQuantity }
 
 // checkJSONObject exige um único objeto JSON em UTF-8 válido, sem chaves
@@ -149,6 +151,7 @@ func strictDecode(raw []byte, limit int, v any) error {
 	return nil
 }
 
+// knownKeys rejeita campos desconhecidos no objeto.
 func knownKeys(original, expected any) bool {
 	switch o := original.(type) {
 	case map[string]any:
@@ -176,7 +179,7 @@ func knownKeys(original, expected any) bool {
 	return true
 }
 
-// parseEnvelope valida o envelope v1 (seção 1.1), exceto unidade cadastrada,
+// parseEnvelope valida o envelope v1, exceto unidade cadastrada,
 // que é conferida contra a localização assinada.
 func parseEnvelope(raw string, now time.Time) (EventEnvelope, time.Time, error) {
 	var env EventEnvelope
@@ -250,12 +253,13 @@ func eventTransient(ctx contractapi.TransactionContextInterface, payloadHash, nu
 	return nucleo, payload, nil
 }
 
+// sha256Hex calcula o SHA-256 hexadecimal do conteúdo.
 func sha256Hex(b []byte) string {
 	h := sha256.Sum256(b)
 	return hex.EncodeToString(h[:])
 }
 
-// purchaseType indica os tipos da cadeia de compra (seção 3.1).
+// purchaseType indica os tipos da cadeia de compra.
 func purchaseType(tipo string) bool {
 	return tipo == tipoRequisicao || tipo == tipoProcesso || tipo == tipoEmpenho || tipo == tipoRecebimento
 }
@@ -267,6 +271,7 @@ func restrictedEvent(rec EventRecord) bool {
 		(rec.Tipo == tipoCorrecao && rec.Colecao == colFinance)
 }
 
+// canSeePurchases confere a permissão de consulta de compras.
 func canSeePurchases(who Identity) bool { return who.Purchase || who.Approve || who.Finance }
 
 // authorizeEventType aplica as regras que não dependem das referências.
@@ -327,6 +332,7 @@ func loadReferences(ctx contractapi.TransactionContextInterface, env EventEnvelo
 	return refs, nil
 }
 
+// isNotFound identifica erros de registro ausente.
 func isNotFound(err error) bool {
 	return err != nil && strings.HasPrefix(err.Error(), "MEDLOG_NOT_FOUND:")
 }
