@@ -117,13 +117,13 @@ ok "Perfil da interface: Financeiro do almoxarifado"
 # 6. Abrir janelas
 if [ "$ABRIR" = 1 ] && command -v open >/dev/null 2>&1; then
   passo "Abrindo janelas"
-  # Três abas, na ordem dos passos. O rastreio (passo 3) leva ~20 s e já fica carregado na aba 2.
-  open "$UI_URL/#eventos"
-  sleep 1
-  open "$UI_URL/#rastrear?evento=almox-rec-2026-0101"
-  sleep 1
-  open "$UI_URL/#verificar?evento=ubsa-disp-2026-0002"
-  ok "Navegador com 3 abas: Eventos (passos 1 e 2), Rastrear já carregando (passo 3), Verificar (passo 4)"
+  # Uma aba por passo, na ordem. O rastreio (passo 3) leva ~20 s e já fica carregado na aba 3.
+  for rota in "#eventos" "#registrar-evento?tipo=RECEBIMENTO&ref=compras-emp-2026-0007" \
+              "#rastrear?evento=almox-rec-2026-0101" "#verificar?evento=ubsa-disp-2026-0002"; do
+    open "$UI_URL/$rota"
+    sleep 1
+  done
+  ok "Navegador com 4 abas: 1 Eventos · 2 Registrar (empenho A já citado) · 3 Rastrear (carregando) · 4 Verificar"
   alvos=()
   while IFS= read -r alvo; do alvos+=("$ROOT/$alvo"); done < <(arquivos_codigo)
   if command -v code >/dev/null 2>&1; then
