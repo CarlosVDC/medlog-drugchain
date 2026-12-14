@@ -1,7 +1,7 @@
 {
   "execucao_id": "q2q3-principal-01",
   "fase": "principal",
-  "revisao_git": "af9cbc1b21c0e29cb555daa8e71139a7c2382085",
+  "revisao_git": "f2116ace2cdfa5179a600baceaf4cbfede1c7ebd",
   "protocolo": "docs/experimento/03-desenho.md",
   "protocolo_sha256": "6f7636a04ab138f295f3439bd5295a208bd2dd6e3929f13c9b8d5fe9e9a851c3",
   "inicio_utc": "2026-11-24T06:15:48.704540+00:00",
