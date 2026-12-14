@@ -8,6 +8,9 @@ import type { CatalogLedger, CommittedOperation, PreparedWrite } from './catalog
 import type { EventLedger, EventQueryMethod, RecordEventArguments, RecordEventTransient } from './event-service.js';
 import type { CatalogInput, Pagination, ResourceType } from './validation.js';
 
+// Prazo do rastreio (TraceEvent): uma consulta rica por nó; o processo de compra passa de 30 s.
+const TRACE_DEADLINE_MS = 120_000;
+
 const names = { medication: { create: 'RegisterMedication', get: 'GetMedication' }, unit: { create: 'RegisterUnit', get: 'GetUnit' } } as const;
 
 export class FabricLedger implements CatalogLedger, EventLedger {
@@ -39,8 +42,7 @@ export class FabricLedger implements CatalogLedger, EventLedger {
         }
         const gateway = connect({ client, identity: { mspId: operator.mspId, credentials: identityPem },
           signer: signers.newPrivateKeySigner(privateKey), hash: hash.sha256,
-          // Consultas (evaluate) só leem. O rastreio faz uma consulta rica por nó e, com o ledger
-          // do experimento (~35 mil documentos no CouchDB), leva cerca de 20 s: 5 s não bastavam.
+          // Limita as consultas (evaluate) a 30 segundos; o rastreio usa TRACE_DEADLINE_MS.
           evaluateOptions: () => ({ deadline: Date.now() + 30_000 }),
           // Limita o endosso a 15 segundos.
           endorseOptions: () => ({ deadline: Date.now() + 15_000 }),
@@ -99,9 +101,10 @@ export class FabricLedger implements CatalogLedger, EventLedger {
       transientData: { nucleo: transient.nucleo, payload: transient.payload } }));
   }
 
-  // Executa uma consulta de eventos sem gravar no ledger.
+  // Executa uma consulta de eventos sem gravar no ledger; o rastreio tem prazo maior.
   async evaluateEvent(operatorId: string, method: EventQueryMethod, args: string[]): Promise<unknown> {
-    const bytes = await this.connection(operatorId).contract.newProposal(method, { arguments: args }).evaluate();
+    const options = method === 'TraceEvent' ? { deadline: Date.now() + TRACE_DEADLINE_MS } : undefined;
+    const bytes = await this.connection(operatorId).contract.newProposal(method, { arguments: args }).evaluate(options);
     return JSON.parse(Buffer.from(bytes).toString('utf8'));
   }
 

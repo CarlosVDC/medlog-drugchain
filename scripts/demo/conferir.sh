@@ -2,7 +2,7 @@
 # Confere, só lendo, se a demonstração ao vivo está pronta. Leva poucos segundos.
 #
 #   scripts/demo/conferir.sh              # rápido (poucos segundos)
-#   scripts/demo/conferir.sh --completo   # inclui o rastreio do passo 3 de verdade (~20 s a mais)
+#   scripts/demo/conferir.sh --completo   # inclui o rastreio do passo 4 de verdade (~20 s a mais)
 #
 # Verde = ok. Vermelho = falta algo: rode scripts/demo/preparar.sh (ou, na banca, use o plano B).
 # Não liga, não desliga e não grava nada. Nunca imprime segredos.
@@ -36,14 +36,14 @@ if ui_up; then
   perfil="$(perfil_ui)"
   case "$perfil" in
     almox-finance) ok "Perfil ativo na interface: Financeiro do almoxarifado (certo para começar)" ;;
-    "") aviso "Não consegui ler o perfil ativo da interface" ;;
-    *) aviso "Perfil ativo na interface: $perfil. Para começar, escolha \"Financeiro do almoxarifado\" no fim da barra lateral" ;;
+    "") ruim "Não consegui ler o perfil ativo da interface" ;;
+    *) ruim "Perfil ativo na interface: $perfil. Para começar, escolha \"Financeiro do almoxarifado\" no fim da barra lateral" ;;
   esac
 else
   ruim "Interface fora do ar ($UI_URL)"
 fi
 
-passo "Dados dos 4 passos"
+passo "Dados das 5 abas"
 if api_up; then
   node "$ROOT/scripts/demo/dados-demo.mjs" $MODO || problemas=$((problemas + 1))
 else

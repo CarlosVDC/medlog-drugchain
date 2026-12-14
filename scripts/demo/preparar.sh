@@ -9,7 +9,7 @@
 # O que faz: confere o Docker (liga o OrbStack se estiver desligado), sobe rede, API e interface
 # com `ambiente.sh up` (nunca reset), limpa a trava da API só se o processo dono dela já morreu,
 # aquece o contrato, garante o cenário de exemplo (seed idempotente) e confere os dados dos
-# 4 passos. No fim abre as 4 abas no Ego Lite (espaço "MedLog · demonstração") já preenchidas,
+# 5 passos. No fim abre as 5 abas no Ego Lite (espaço "MedLog · demonstração") já preenchidas,
 # sem enviar nada (abas-ego.mjs), o editor com os 4 trechos de código e as capturas do plano B.
 # Sem o Ego Lite, abre as abas no navegador padrão, para preencher à mão como antes.
 # Detalhes de cada etapa vão para $MEDLOG_RUNTIME_DIR/demo-preparar.log. Nunca imprime segredos.
@@ -41,6 +41,7 @@ t_etapa=$inicio
 tempo() { local agora; agora=$(date +%s); info "($(( agora - t_etapa )) s)"; t_etapa=$agora; }
 printf '%sMedLog · preparando a demonstração ao vivo%s\n\n' "$NEGRITO" "$FIM"
 [ -d "$RUNTIME" ] || erro "Runtime da rede não encontrado em $RUNTIME." "Sem ele não há chaves da rede. Não rode reset; peça ajuda."
+alteracao_demo recuperar
 mkdir -p "$(dirname "$LOG_DEMO")"
 printf '\n===== preparar.sh %s =====\n' "$(date '+%Y-%m-%d %H:%M:%S')" >>"$LOG_DEMO"
 
@@ -102,9 +103,7 @@ ui_up || erro "A interface não respondeu em $UI_URL."
 ok "Interface no ar ($UI_URL)"
 tempo
 
-# 4. Aquecimento e dados. A demonstração não grava nada no ledger (a recusa da Q2 para no endosso),
-#    então não há transação de aquecimento com gravação: o seed idempotente reexecuta a recusa por saldo
-#    (endosso no contrato) e todas as consultas dos 4 passos, e só grava se o cenário ainda não existir.
+# 4. O seed idempotente testa a recusa sem gravar a requisição da aba 3.
 passo "Aquecimento e dados da demonstração"
 seed_ok=0
 for tentativa in 1 2 3; do
@@ -118,31 +117,31 @@ ok "Cenário de exemplo garantido (${resumo% })"
 node "$ROOT/scripts/demo/dados-demo.mjs" --rapido || erro "Os dados da demonstração não conferem."
 tempo
 
-# 5. Perfil da interface: Financeiro do almoxarifado (serve para os 4 passos)
+# 5. Perfil da interface: Financeiro do almoxarifado (serve para os 5 passos)
 trocar_perfil_ui almox-finance || erro "Não consegui escolher o perfil inicial da interface."
 ok "Perfil da interface: Financeiro do almoxarifado"
 
 # 6. Abrir janelas
 if [ "$ABRIR" = 1 ] && command -v open >/dev/null 2>&1; then
   passo "Abrindo janelas"
-  # Uma aba por passo, na ordem. Com o Ego Lite, as 4 ficam preenchidas e o rastreio já carregado;
+  # Uma aba por passo, na ordem. Com o Ego Lite, as 5 ficam preenchidas e o rastreio já carregado;
   # se ele não estiver aberto ou a automação falhar, abre no navegador padrão (preencher à mão).
   ego=falhou
   if [ "$EGO" = 1 ]; then
-    info "Abrindo e preenchendo as 4 abas no Ego Lite (cerca de 1 minuto; nada é enviado)…"
+    info "Abrindo e preenchendo as 5 abas no Ego Lite (cerca de 1 minuto; nada é enviado)…"
     ego="$(abrir_abas_ego)"
   fi
   case "$ego" in
-    ok) ok "Ego Lite, espaço \"$ESPACO_EGO\": 4 abas preenchidas, nada enviado (1 Eventos · 2 Registrar, pronto para enviar · 3 Rastrear, já rastreado · 4 Verificar)" ;;
-    parcial) aviso "Ego Lite, espaço \"$ESPACO_EGO\": as 4 abas abriram, mas o que está em amarelo acima ficou para preencher à mão" ;;
+    ok) ok "Ego Lite, espaço \"$ESPACO_EGO\": 5 abas preenchidas, nada enviado (1 Eventos · 2 Registrar (recusa por saldo) · 3 Registrar (requisição válida) · 4 Rastrear, já rastreado · 5 Verificar)" ;;
+    parcial) aviso "Ego Lite, espaço \"$ESPACO_EGO\": as 5 abas abriram, mas o que está em amarelo acima ficou para preencher à mão" ;;
     *)
       [ "$EGO" = 1 ] && aviso "Não consegui usar o Ego Lite; abrindo as abas no navegador padrão, para preencher à mão"
       for rota in "#eventos" "#registrar-evento?tipo=RECEBIMENTO&ref=compras-emp-2026-0007" \
-                  "#rastrear?evento=almox-rec-2026-0101" "#verificar?evento=ubsa-disp-2026-0002"; do
+                  "#registrar-evento?tipo=REQUISICAO&medicamentoId=eaccf4f6034029294ec4563a57f17c8d" "#rastrear?evento=almox-rec-2026-0101" "#verificar?evento=ubsa-disp-2026-0002"; do
         open "$UI_URL/$rota"
         sleep 1
       done
-      ok "Navegador com 4 abas: 1 Eventos · 2 Registrar (empenho A já citado) · 3 Rastrear (carregando) · 4 Verificar" ;;
+      ok "Navegador com 5 abas: 1 Eventos · 2 Registrar (empenho A já citado) · 3 Registrar (requisição válida) · 4 Rastrear (carregando) · 5 Verificar" ;;
   esac
   alvos=()
   while IFS= read -r alvo; do alvos+=("$ROOT/$alvo"); done < <(arquivos_codigo)
@@ -153,6 +152,7 @@ if [ "$ABRIR" = 1 ] && command -v open >/dev/null 2>&1; then
     while IFS= read -r alvo; do open -t "$ROOT/${alvo%%:*}"; done < <(arquivos_codigo)
     ok "Editor de texto com os 4 arquivos (sem VS Code, abre no começo do arquivo)"
   fi
+  if abrir_vigia; then ok "Reconciliador em vigia no terminal"; else aviso "Reconciliador indisponível. Confira o terminal."; fi
   existentes=()
   for f in "${PLANO_B[@]}"; do [ -f "$f" ] && existentes+=("$f"); done
   if [ "${#existentes[@]}" -gt 0 ]; then open "${existentes[@]}"; ok "Capturas do plano B (slide 19) abertas"; else aviso "Capturas do plano B não encontradas em $PLANO_B_DIR"; fi

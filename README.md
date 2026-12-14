@@ -60,23 +60,25 @@ scripts/experimento/ambiente.sh up
 
 ## Demonstração ao vivo
 
-Com o ambiente criado, quatro scripts em `scripts/demo/` cuidam da demonstração da interface. Nenhum deles apaga o ledger:
+Com o ambiente criado, cinco scripts em `scripts/demo/` cuidam da demonstração da interface. Nenhum deles apaga o ledger:
 
 ```sh
-scripts/demo/preparar.sh   # sobe o que faltar (ambiente.sh up), limpa trava obsoleta da API, garante o cenário de exemplo e abre navegador e editor
-scripts/demo/conferir.sh   # só leitura, em segundos: rede, API, interface e dados dos 4 passos (--completo inclui o rastreio, ~20 s)
-scripts/demo/adulterar.sh  # Q1 no terminal: altera uma cópia do SQLite de um legado, o reconciliador alerta; desfaz e volta a conferir
+scripts/demo/preparar.sh   # sobe o que faltar (ambiente.sh up), limpa trava obsoleta da API, garante o cenário de exemplo e abre 5 abas, o editor e o reconciliador
+scripts/demo/conferir.sh   # só leitura, em segundos: rede, API, interface e dados dos 5 passos (--completo inclui o rastreio, ~20 s)
+scripts/demo/reconciliador.sh  # reabre a vigia se a janela foi fechada
+scripts/demo/adulterar.sh  # altera um lote ou quantidade ao acaso na cópia vigiada. Enter ou Ctrl+C desfaz
 scripts/demo/encerrar.sh   # ambiente.sh down, preservando o ledger
 ```
 
-Os 4 passos usam o cenário de exemplo, no perfil "Financeiro do almoxarifado":
+Os 5 passos usam o cenário de exemplo, no perfil "Financeiro do almoxarifado":
 
 1. **Eventos**: a linha do tempo da requisição `compras-req-2026-0001` até a correção, com o autor tirado do certificado.
 2. **Registrar evento → Recebimento** citando o empenho `compras-emp-2026-0007` (em "Outro identificador"), com "Usar o medicamento do empenho marcado" e 1 unidade: a rede recusa com `BALANCE_EXCEEDED`, porque o empenho já foi todo recebido.
-3. **Rastrear** `almox-rec-2026-0101`: da compra até as duas dispensações (a consulta leva cerca de 20 s com o ledger do experimento).
-4. **Verificar integridade** de `ubsa-disp-2026-0002`: "Usar o payload registrado" confere; "Simular adulteração" não confere.
+3. **Registrar evento → Requisição** de 1 comprimido de Dipirona 500 mg. O Ego Lite prepara um identificador novo a cada ensaio e deixa o envio a cargo de quem apresenta.
+4. **Rastrear** `almox-rec-2026-0101`: da compra até as duas dispensações (a consulta leva cerca de 20 s com o ledger do experimento). O prazo do rastreio é de 120 s na API e 130 s na ponte da interface, que usa 70 s nas demais chamadas.
+5. **Verificar integridade** de `ubsa-disp-2026-0002`: "Usar o payload registrado" confere; "Simular adulteração" não confere.
 
-O `adulterar.sh` é opcional e precisa de uma pasta com os SQLite de legados já publicados no ledger (`MEDLOG_DEMO_LEGADOS`, padrão `~/medlog-runtime/demo-slide19`). Ele trabalha sempre numa cópia temporária.
+A demonstração opcional com o reconciliador precisa de uma pasta com os SQLite de legados já publicados no ledger (`MEDLOG_DEMO_LEGADOS`, padrão `~/medlog-runtime/demo-slide19`). O reconciliador monitora cópias em `demo-vigia` no runtime e alerta quando detecta uma divergência com o ledger.
 
 ## Rodar os testes
 

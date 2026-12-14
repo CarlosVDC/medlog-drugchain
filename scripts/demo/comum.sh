@@ -72,7 +72,7 @@ arquivos_codigo() {
     experimento/legados/reconciliador.mjs "$(linha_de experimento/legados/reconciliador.mjs 'export async function compararUmaVez(')"
 }
 
-# Abre no Ego Lite as 4 abas do slide 20 já preenchidas, sem enviar nada (scripts/demo/abas-ego.mjs).
+# Abre no Ego Lite as 5 abas do slide 20 já preenchidas, sem enviar nada (scripts/demo/abas-ego.mjs).
 # Repassa o andamento na tela e imprime no stdout: ok, parcial (abas abertas, algo por preencher)
 # ou falhou (Ego Lite fechado, sem a CLI ou sem resposta: quem chama abre as abas do jeito antigo).
 ESPACO_EGO="MedLog · demonstração"
@@ -105,4 +105,53 @@ abrir_abas_ego() {
   wait "$pid" 2>/dev/null || true
   { printf -- '--- abas-ego.mjs (%s)\n' "$resultado"; cat "$saida"; } >>"$LOG_DEMO"
   echo "$resultado"
+}
+
+VIGIA="$ROOT/scripts/demo/vigia.mjs"
+BANCOS="$RUNTIME/demo-vigia"
+PID_VIGIA="$RUNTIME/demo-vigia.pid"
+
+vigia_ativa() {
+  [ -s "$PID_VIGIA" ] || return 1
+  local pid
+  pid=$(cat "$PID_VIGIA")
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] && [[ "$(ps -p "$pid" -o command=)" == *"$VIGIA $BANCOS "* ]]
+}
+
+abrir_vigia() {
+  if ! vigia_ativa; then
+    rm -f "$BANCOS/status"
+    local comando
+    printf -v comando 'echo $$ > %q; exec env MEDLOG_RUNTIME_DIR=%q %q --disable-warning=ExperimentalWarning %q %q %q' "$PID_VIGIA" "$RUNTIME" "$(command -v node)" "$VIGIA" "$BANCOS" "$DEMO_LEGADOS"
+    if [ -d /Applications/iTerm.app ] || [ -d "$HOME/Applications/iTerm.app" ]; then
+      osascript - "$comando" <<'APPLESCRIPT' >/dev/null || return 1
+on run argv
+  tell application "iTerm2"
+    activate
+    set janela to (create window with default profile)
+    tell current session of janela to write text (item 1 of argv)
+  end tell
+end run
+APPLESCRIPT
+    else
+      osascript - "$comando" <<'APPLESCRIPT' >/dev/null || return 1
+on run argv
+  tell application "Terminal"
+    activate
+    do script (item 1 of argv)
+  end tell
+end run
+APPLESCRIPT
+    fi
+  fi
+  for _ in {1..25}; do
+    if vigia_ativa && [ -s "$BANCOS/status" ]; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
+alteracao_demo() {
+  [ -d "$BANCOS" ] || return 0
+  node --disable-warning=ExperimentalWarning "$ROOT/scripts/demo/alteracao.mjs" "$BANCOS" "$1" "$$"
 }

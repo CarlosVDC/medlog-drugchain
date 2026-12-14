@@ -11,6 +11,9 @@ const UI_HOST = '127.0.0.1:5173';
 const MAX_BODY = 16 * 1024;
 const MAX_PROFILE_BODY = 1024;
 const MAX_RESPONSE = 2 * 1024 * 1024;
+// Prazo das chamadas à API; o rastreio espera mais que a API (120 s).
+const API_TIMEOUT_MS = 70_000;
+const TRACE_TIMEOUT_MS = 130_000;
 const CAPABILITIES = ['canPurchase', 'canApprove', 'canStock', 'canDispense', 'canFinanceRead', 'canAudit', 'canManageCatalog'];
 /**
  * Perfis sintéticos do ambiente local. As capacidades espelham os atributos assinados em
@@ -143,7 +146,8 @@ function proxyRoute(method, path) {
   if (method === 'GET' && /^\/ui-api\/operations\/[a-f0-9]{32}$/.test(path)) return { upstream: v1, query: 'none' };
   if (method === 'GET' && path === '/ui-api/events') return { upstream: v1, query: EVENT_QUERY };
   if (method === 'POST' && path === '/ui-api/events') return { upstream: v1, query: 'none', write: 'idempotent' };
-  if (method === 'GET' && new RegExp(`^/ui-api/events/${EVENT_ID}(?:/trace)?$`).test(path)) return { upstream: v1, query: 'none' };
+  if (method === 'GET' && new RegExp(`^/ui-api/events/${EVENT_ID}$`).test(path)) return { upstream: v1, query: 'none' };
+  if (method === 'GET' && new RegExp(`^/ui-api/events/${EVENT_ID}/trace$`).test(path)) return { upstream: v1, query: 'none', timeoutMs: TRACE_TIMEOUT_MS };
   if (method === 'POST' && new RegExp(`^/ui-api/events/${EVENT_ID}/verify$`).test(path)) return { upstream: v1, query: 'none', write: 'read-only' };
   if (method === 'GET' && new RegExp(`^/ui-api/units/${UNIT_ID}/position$`).test(path)) return { upstream: v1, query: POSITION_QUERY, required: ['at'] };
   if (method === 'GET' && /^\/ui-api\/patients\/SYNTHETIC-CPF-[0-9A-Za-z-]{1,40}\/dispensations$/.test(path)) return { upstream: v1, query: 'none' };
@@ -264,7 +268,7 @@ export function createFrontendServer(config, logger = (event) => process.stdout.
         // Cancela a requisição em curso à API.
         const abort = () => controller.abort();
         response.once('close', abort);
-        deadline = setTimeout(abort, 70_000);
+        deadline = setTimeout(abort, route.timeoutMs ?? API_TIMEOUT_MS);
         try {
           const upstream = await fetch(config.apiBase + route.upstream + search, { method: request.method, headers, body,
             signal: controller.signal, redirect: 'error' });

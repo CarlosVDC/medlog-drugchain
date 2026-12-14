@@ -68,6 +68,11 @@ export function mountForm(main, params) {
     + `<div class="compose-layout"><div class="compose-main" id="compose-area"></div><aside class="panel compose-preview" aria-labelledby="preview-title"><div class="preview-header"><div><div class="section-kicker">PRÉVIA</div><h2 id="preview-title">JSON que será enviado</h2></div><button type="button" class="button small secondary" data-action="copy-preview">${icon('copy')}Copiar</button></div><pre class="json-preview" id="json-preview" tabindex="0" aria-label="Prévia do JSON do evento"></pre><dl class="hash-list" id="preview-hashes"></dl><div id="preview-issues" aria-live="polite"></div></aside></div>`;
   main.append(screen);
   renderComposer(tipo, params.get('ref') ?? '');
+  if (tipo === 'REQUISICAO') {
+    const id = params.get('medicamentoId');
+    if (/^[a-f0-9]{32}$/.test(id)) screen.dataset.medicamentoId = id;
+    prefillRequisition();
+  }
   screen.addEventListener('input', onInput);
   screen.addEventListener('change', onChange);
   screen.addEventListener('click', onClick);
@@ -83,6 +88,28 @@ export function updateForm() {
     return;
   }
   refreshSelects(screen);
+  prefillRequisition();
+}
+
+// O catálogo inicial pode não conter o item indicado na URL.
+async function prefillRequisition() {
+  const id = screen.dataset.medicamentoId;
+  if (!id || state.loading) return;
+  delete screen.dataset.medicamentoId;
+  const select = screen.querySelector('.kind-req select[data-field=medicamentoId]');
+  if (!select || select.value) return;
+  if (!state.medications.some(m => m.id === id)) {
+    try {
+      const med = await request('/medications/' + id);
+      if (!select.isConnected || med?.id !== id || !med.active) return;
+      state.medications.push(med);
+      refreshSelects(screen);
+    } catch { notify('Não foi possível carregar o medicamento indicado.', 'error'); return; }
+  }
+  if (!select.value) {
+    select.value = id;
+    schedulePreview(0);
+  }
 }
 
 // ---------- Montagem do formulário ----------

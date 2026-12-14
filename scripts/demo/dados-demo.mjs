@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Confere pela API se o ledger contém os dados necessários aos quatro passos da demonstração.
+// Confere pela API se o ledger contém os dados necessários aos cinco passos da demonstração.
 //
-//   node scripts/demo/dados-demo.mjs            # completo (o rastreio do passo 3 leva ~20 s)
+//   node scripts/demo/dados-demo.mjs            # completo (o rastreio do passo 4 leva ~20 s)
 //   node scripts/demo/dados-demo.mjs --rapido   # sem o rastreio completo: poucos segundos
 //
 // Os tokens vêm de $MEDLOG_RUNTIME_DIR/api/tokens.json e nunca são impressos.
@@ -66,13 +66,19 @@ if (saldo.status === 200 && linhaA && linhaA.empenhado === 600 && linhaA.recebid
   ok(`passo 2 · empenho A (${ID.empenhoA}): 600 empenhados, 600 recebidos, pendente 0 → recebimento novo será recusado`);
 } else falha(`passo 2 · saldo do processo ${ID.processo}: HTTP ${saldo.status}, linha A ${JSON.stringify(linhaA ?? null)}`);
 
-// Passo 3: rastreio do recebimento A1 até as dispensações. A consulta completa leva ~20 s com o
+// Passo 3: a requisição exige medicamento ativo, sem referência ou saldo.
+const med = await call('almox-finance', 'GET', `/v1/medications/${DIPIRONA}`);
+if (med.status === 200 && med.body?.active && med.body.id === DIPIRONA) {
+  ok('passo 3 · Dipirona 500 mg ativa: requisição de 1 comprimido sem referência, independente de saldo');
+} else falha(`passo 3 · Dipirona indisponível ou inativa (HTTP ${med.status})`);
+
+// Passo 4: rastreio do recebimento A1 até as dispensações. A consulta completa leva ~20 s com o
 // ledger do experimento; no modo rápido, só confere que as duas pontas do caminho existem.
 if (rapido) {
   const raiz = await call('almox-finance', 'GET', `/v1/events/${ID.recebimentoA1}`);
   const ponta = await call('ubs-a', 'GET', `/v1/events/${ID.dispensacao2}`);
-  if (raiz.status === 200 && ponta.status === 200) ok(`passo 3 · ${ID.recebimentoA1} e ${ID.dispensacao2} no ledger (na tela, o rastreio leva ~20 s; conferir.sh --completo testa de verdade)`);
-  else falha(`passo 3 · eventos do rastreio: HTTP ${raiz.status}/${ponta.status}`);
+  if (raiz.status === 200 && ponta.status === 200) ok(`passo 4 · ${ID.recebimentoA1} e ${ID.dispensacao2} no ledger (na tela, o rastreio leva ~20 s; conferir.sh --completo testa de verdade)`);
+  else falha(`passo 4 · eventos do rastreio: HTTP ${raiz.status}/${ponta.status}`);
 } else {
   const inicio = Date.now();
   const trace = await call('almox-finance', 'GET', `/v1/events/${ID.recebimentoA1}/trace`);
@@ -80,17 +86,17 @@ if (rapido) {
   const anc = trace.body?.ancestrais?.length ?? 0;
   const desc = (trace.body?.descendentes ?? []).map((n) => n.eventoId);
   if (trace.status === 200 && anc === 3 && desc.includes(ID.dispensacao2)) {
-    ok(`passo 3 · rastreio de ${ID.recebimentoA1}: ${anc} anteriores (compra) e ${desc.length} posteriores (até as dispensações), em ${segundos} s`);
-  } else falha(`passo 3 · rastreio de ${ID.recebimentoA1}: HTTP ${trace.status} ${trace.body?.error?.code ?? ''} em ${segundos} s`);
+    ok(`passo 4 · rastreio de ${ID.recebimentoA1}: ${anc} anteriores (compra) e ${desc.length} posteriores (até as dispensações), em ${segundos} s`);
+  } else falha(`passo 4 · rastreio de ${ID.recebimentoA1}: HTTP ${trace.status} ${trace.body?.error?.code ?? ''} em ${segundos} s`);
 }
 
-// Passo 4: integridade da dispensação de 10 (original confere, adulterado não).
+// Passo 5: integridade da dispensação de 10 (original confere, adulterado não).
 const original = await call('ubs-a', 'POST', `/v1/events/${ID.dispensacao2}/verify`, { payload: payloadDispensacao2,
   nucleo: { cpf: 'SYNTHETIC-CPF-0002', itens: [{ medicamentoId: DIPIRONA, quantidade: 10 }] } });
 const adulterado = await call('ubs-a', 'POST', `/v1/events/${ID.dispensacao2}/verify`, { payload: { ...payloadDispensacao2, posologia: '6/6h' } });
 if (original.status === 200 && original.body?.payloadHash?.confere === true && adulterado.status === 200 && adulterado.body?.payloadHash?.confere === false) {
-  ok(`passo 4 · integridade de ${ID.dispensacao2}: original confere (bloco ${original.body.blockNumber}), adulterado não confere`);
-} else falha(`passo 4 · integridade de ${ID.dispensacao2}: HTTP ${original.status}/${adulterado.status}`);
+  ok(`passo 5 · integridade de ${ID.dispensacao2}: original confere (bloco ${original.body.blockNumber}), adulterado não confere`);
+} else falha(`passo 5 · integridade de ${ID.dispensacao2}: HTTP ${original.status}/${adulterado.status}`);
 
 // Extra: legados da demonstração para o adulterar.sh (opcional).
 const bancos = ['s1.sqlite', 's2.sqlite', 's3.sqlite'].every((f) => existsSync(join(LEGADOS, f)));
@@ -98,6 +104,6 @@ if (bancos) {
   const disp = await call('ubs-a', 'GET', '/v1/events/dispensacao-2508af-disp');
   if (disp.status === 200) ok('extra · legados do slide 19 presentes e a dispensação deles está no ledger (adulterar.sh pronto)');
   else aviso(`extra · legados do slide 19 presentes, mas a dispensação não respondeu (HTTP ${disp.status}); adulterar.sh pode falhar`);
-} else aviso('extra · legados do slide 19 não encontrados: adulterar.sh indisponível (os 4 passos não dependem dele)');
+} else aviso('extra · legados do slide 19 não encontrados: adulterar.sh indisponível (os 5 passos não dependem dele)');
 
 process.exit(falhas === 0 ? 0 : 1);

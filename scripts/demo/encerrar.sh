@@ -11,6 +11,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 printf '%sMedLog · encerrando a demonstração%s\n\n' "$NEGRITO" "$FIM"
 mkdir -p "$(dirname "$LOG_DEMO")"
 printf '\n===== encerrar.sh %s =====\n' "$(date '+%Y-%m-%d %H:%M:%S')" >>"$LOG_DEMO"
+alteracao_demo recuperar
+if vigia_ativa; then kill "$(cat "$PID_VIGIA")"; ok "Reconciliador parado"; fi
 passo "Parando interface, API e rede (ambiente.sh down)"
 if ! docker_ligado; then
   aviso "Docker já está desligado; só a interface e a API serão paradas"

@@ -104,7 +104,7 @@ async function run(id) {
   if (!EVENT_ID_RE.test(id)) { result.innerHTML = `<div class="notice warning" role="alert">${icon('warning')}<p>Informe um identificador de evento válido (3 a 64 caracteres minúsculos).</p></div>`; return; }
   replaceRoute('rastrear', { evento: id });
   const current = ++ticket;
-  result.innerHTML = loading('Percorrendo as ligações entre eventos…');
+  result.innerHTML = loading('Rastreando as ligações entre eventos… pode levar até um minuto.');
   let data;
   try { data = await traceEvent(id); } catch (error) { if (current === ticket) result.innerHTML = errorNotice(error, 'Não foi possível rastrear o evento.'); return; }
   if (current !== ticket || !screen.isConnected) return;
